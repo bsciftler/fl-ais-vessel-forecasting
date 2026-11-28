@@ -23,7 +23,7 @@ import fl_core as fc  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--data", required=True)
-ap.add_argument("--arm", required=True, choices=["cv", "local", "pooled", "fedavg"])
+ap.add_argument("--arm", required=True, choices=["cv", "ctrv", "linfit", "local", "pooled", "fedavg"])
 ap.add_argument("--frac", type=float, default=1.0, help="fedavg participation fraction")
 ap.add_argument("--uniform", action="store_true", help="fedavg: equal client weights")
 ap.add_argument("--seed", type=int, default=1)
@@ -58,8 +58,9 @@ if args.tuned:
 if args.ft_lr is None:
     args.ft_lr = args.lr
 
-if args.arm == "cv":
-    name, label = "cv", "CV"
+PHYS_LABEL = {"cv": "CV", "ctrv": "CTRV", "linfit": "linear fit"}   # training-free baselines (D-25)
+if args.arm in PHYS_LABEL:
+    name, label = args.arm, PHYS_LABEL[args.arm]
 elif args.arm == "fedavg":
     name = f"fedavg_f{args.frac:g}{'_uni' if args.uniform else ''}_s{args.seed}"
     label = f"fedavg {args.frac:g}" + (" uniform" if args.uniform else "")
@@ -81,7 +82,8 @@ gen = torch.Generator(device=dev).manual_seed(args.seed)
 cpu_gen = torch.Generator().manual_seed(args.seed)
 t0 = time.time()
 
-D = fc.Data.load(args.data, dev, rotate=not args.no_rotate, residual=not args.no_residual)
+D = fc.Data.load(args.data, dev, rotate=not args.no_rotate, residual=not args.no_residual,
+                 baselines=(args.arm,) if args.arm in ("ctrv", "linfit") else ())
 meta = dict(vars(args), name=name, label=label, n_clients=D.N, n_val_vessels=int(D.has_val.sum()),
             n_params=fc.n_params(len(fc.FEATURES), args.hidden),
             windows=[D.rng[s][1] - D.rng[s][0] for s in range(3)],
@@ -95,11 +97,12 @@ def write(df, fname):
     df.to_csv(os.path.join(odir, fname))
 
 
-if args.arm == "cv":
-    tab = fc.test_table(D, None)
+if args.arm in PHYS_LABEL:
+    tab = fc.test_table(D, None, base=args.arm)
+    meta["baseline_val"] = fc.val_score(D, fc.val_errors(D, None, base=args.arm))
     for sel in ("fixed", "equal"):
         write(tab, f"per_vessel_{sel}.csv")
-        meta[f"val_{sel}"], meta[f"bytes_{sel}"] = meta["cv_val"], 0
+        meta[f"val_{sel}"], meta[f"bytes_{sel}"] = meta["baseline_val"], 0
 
 elif args.arm == "local":
     init = fc.init_params(1, args.hidden, gen, dev, zero_head=D.residual)

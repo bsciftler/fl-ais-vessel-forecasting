@@ -25,10 +25,52 @@ import torch
 
 SLOW_KN = 3.0
 FEATURES = ["step_along_m", "step_cross_m", "sog_kn", "sin_rel_cog", "cos_rel_cog"]
+KN_MS = 0.514444
+HORIZON_S = 300.0
+CTRV_CHORD_S = 180.0                    # two non-overlapping 3-min chords
+CTRV_MIN_CHORD_M = 50.0
+CTRV_MAX_RATE = np.deg2rad(1.0)         # rad/s
+PHYSICS = ("cv", "ctrv", "linfit")
+
+
+# ============================================================================ physics baselines
+def physics_baseline(X, CV, kind):
+    """Training-free displacement forecasts [m, east/north] from the raw (geographic) history.
+
+    Definitions fixed in DECISION_LOG D-25 before they were computed on any data.
+    X: (N, 10, 5) per-minute steps (east, north), SOG [kn], sin/cos COG at each step end.
+    cv     : the stored constant speed/course forecast (preprocess.py).
+    ctrv   : constant turn rate and velocity; turn rate from the last two 3-min track chords;
+             falls back to CV when COG is unknown, SOG <= 3 kn or a chord is < 50 m; |rate| <= 1 deg/s.
+    linfit : least-squares velocity through the last 4 positions (3 min) x 5 min."""
+    CV = np.asarray(CV, np.float64)
+    if kind == "cv":
+        return CV.astype(np.float32)
+    st = np.asarray(X[:, :, :2], np.float64)
+    if kind == "linfit":
+        return (1.5 * st[:, -3] + 2.0 * st[:, -2] + 1.5 * st[:, -1]).astype(np.float32)
+    if kind != "ctrv":
+        raise ValueError(f"unknown baseline {kind}")
+    c1, c2 = st[:, -6:-3].sum(1), st[:, -3:].sum(1)
+    h1, h2 = np.arctan2(c1[:, 0], c1[:, 1]), np.arctan2(c2[:, 0], c2[:, 1])
+    w = ((h2 - h1 + np.pi) % (2 * np.pi) - np.pi) / CTRV_CHORD_S
+    sog = np.asarray(X[:, -1, 2], np.float64)
+    sn, cs = np.asarray(X[:, -1, 3], np.float64), np.asarray(X[:, -1, 4], np.float64)
+    mag = np.hypot(sn, cs)
+    ok = ((mag ** 2 > 0.25) & (sog > SLOW_KN)
+          & (np.hypot(c1[:, 0], c1[:, 1]) >= CTRV_MIN_CHORD_M) & (np.hypot(c2[:, 0], c2[:, 1]) >= CTRV_MIN_CHORD_M))
+    w = np.clip(np.where(ok, w, 0.0), -CTRV_MAX_RATE, CTRV_MAX_RATE)
+    turning = ok & (np.abs(w) > 1e-9)
+    ws = np.where(turning, w, 1.0)
+    v = sog * KN_MS * mag                                 # same speed scaling as CV
+    chi = np.arctan2(sn, cs)
+    e = v / ws * (np.cos(chi) - np.cos(chi + ws * HORIZON_S))
+    n = v / ws * (np.sin(chi + ws * HORIZON_S) - np.sin(chi))
+    return np.where(turning[:, None], np.stack([e, n], -1), CV).astype(np.float32)
 
 
 # ============================================================================ data
-def course_frame(X, Y, CV):
+def course_frame(X, Y, CV, extra=None):
     """Rotate each window into its own along-track / cross-track (starboard +) frame.
 
     Reference course uses only information available at forecast time: AIS COG at "now"
@@ -49,16 +91,19 @@ def course_frame(X, Y, CV):
     sa, ca = X[:, :, 3].copy(), X[:, :, 4].copy()          # unknown COG stays (0, 0)
     X[:, :, 3] = sa * c[:, None] - ca * s[:, None]          # sin(cog - course)
     X[:, :, 4] = ca * c[:, None] + sa * s[:, None]          # cos(cog - course)
+    if extra is not None:                                   # other (N, 2) forecasts, same rotation
+        return X, rot(Y, s, c), rot(CV, s, c), [rot(e, s, c) for e in extra]
     return X, rot(Y, s, c), rot(CV, s, c)
 
 
 class Data:
     """All windows on the GPU, normalised with training-split statistics."""
 
-    def __init__(self, arrays, ves, device, rotate=True, residual=True):
+    def __init__(self, arrays, ves, device, rotate=True, residual=True, baselines=()):
         X = np.array(arrays["X"], dtype=np.float32)
         Y = np.array(arrays["Y"], dtype=np.float32)
         CV = np.array(arrays["CV"], dtype=np.float32)
+        extra = [physics_baseline(X, CV, b) for b in baselines]   # before rotation (geographic X)
         client = np.asarray(arrays["client"]).astype(np.int64)
         split = np.asarray(arrays["split"]).astype(np.int64)
         turn = np.asarray(arrays["turn"]).astype(bool)
@@ -70,7 +115,7 @@ class Data:
         # motion category for reporting: 0 straight, 1 turning, 2 low-speed
         cat = np.where(X[:, -1, 2] <= SLOW_KN, 2, turn.astype(np.int64))
         if rotate:
-            X, Y, CV = course_frame(X, Y, CV)
+            X, Y, CV, extra = course_frame(X, Y, CV, extra)
         tr = split == 0
         flat = X[tr].reshape(-1, X.shape[-1])
         self.xm, self.xs = flat.mean(0), flat.std(0) + 1e-6
@@ -88,6 +133,7 @@ class Data:
         self.X = t((X - self.xm) / self.xs)
         self.T = t((T - self.ym) / self.ys)
         self.Y, self.CV = t(Y), t(CV)
+        self.base = {"cv": self.CV, **{b: t(e) for b, e in zip(baselines, extra)}}
         self.YM, self.YS = t(self.ym), t(self.ys)
         self.client, self.cat = t(client, torch.long), t(cat, torch.long)
         self.start, self.count, self.rng = {}, {}, {}
@@ -215,10 +261,10 @@ def predict(D, p, s, chunk=512, flat=65536):
 
 
 @torch.no_grad()
-def errors(D, p, s):
-    """Final displacement error [m] per window of split s; p=None -> CV baseline."""
+def errors(D, p, s, base="cv"):
+    """Final displacement error [m] per window of split s; p=None -> physics baseline `base`."""
     lo, hi = D.rng[s]
-    pred = D.CV[lo:hi] if p is None else D.to_metres(predict(D, p, s), lo, hi)
+    pred = D.base[base][lo:hi] if p is None else D.to_metres(predict(D, p, s), lo, hi)
     return torch.linalg.vector_norm(pred - D.Y[lo:hi], dim=1)
 
 
@@ -232,8 +278,8 @@ def per_client_mean(D, s, err, mask=None):
     return torch.where(n > 0, tot / n.clamp(min=1), torch.full_like(tot, float("nan")))
 
 
-def val_errors(D, p):
-    return per_client_mean(D, 1, errors(D, p, 1))
+def val_errors(D, p, base="cv"):
+    return per_client_mean(D, 1, errors(D, p, 1, base))
 
 
 def val_score(D, per_client):
@@ -243,9 +289,9 @@ def val_score(D, per_client):
 
 
 @torch.no_grad()
-def test_table(D, p):
+def test_table(D, p, base="cv"):
     lo, hi = D.rng[2]
-    err, cat, cid = errors(D, p, 2), D.cat[lo:hi], D.client[lo:hi]
+    err, cat, cid = errors(D, p, 2, base), D.cat[lo:hi], D.client[lo:hi]
     df = D.ves[["MMSI", "group", "type_group", "train"]].copy()
     df["n_test"] = D.count[2].cpu().numpy()
     df["fde"] = per_client_mean(D, 2, err).cpu().numpy()

@@ -109,6 +109,47 @@ check("course frame preserves distances",
       and np.allclose(np.hypot(*Xr[:, :, :2].transpose(2, 0, 1)), np.hypot(*arr["X"][:, :, :2].transpose(2, 0, 1)),
                       rtol=1e-4, atol=1e-3))
 
+# 3b ------------------------------------------------------- physics baselines (DECISION_LOG D-25)
+def circle_track(v_kn, w_deg_s, chi0_deg):
+    """One window on an exact constant-turn (or straight) track, in the layout of preprocess.py."""
+    v, w, chi0 = v_kn * fc.KN_MS, math.radians(w_deg_s), math.radians(chi0_deg)
+
+    def pos(t):
+        if abs(w) < 1e-12:
+            return np.array([v * t * math.sin(chi0), v * t * math.cos(chi0)])
+        return np.array([v / w * (math.cos(chi0) - math.cos(chi0 + w * t)),
+                         v / w * (math.sin(chi0 + w * t) - math.sin(chi0))])
+    X = np.zeros((1, 10, 5))
+    for i in range(10):
+        te = -(9 - i) * 60.0                     # end time of history step i (0 = now)
+        X[0, i, :2] = pos(te) - pos(te - 60.0)
+        X[0, i, 2] = v_kn
+        X[0, i, 3], X[0, i, 4] = math.sin(chi0 + w * te), math.cos(chi0 + w * te)
+    Y = pos(300.0)[None]
+    CV = (v * 300.0 * np.array([math.sin(chi0), math.cos(chi0)]))[None]
+    return X, Y, CV
+
+
+X, Y, CV = circle_track(10, 0.3, 40)
+e_ctrv = float(np.hypot(*(fc.physics_baseline(X, CV, "ctrv") - Y).T)[0])
+e_cv = float(np.hypot(*(CV - Y).T)[0])
+check("CTRV exact on a constant-turn track (CV is not)", e_ctrv < 0.5 and e_cv > 100,
+      f"CTRV {e_ctrv:.2f} m, CV {e_cv:.0f} m")
+Xs, Ys, CVs = circle_track(10, 0.0, 200)
+check("straight track: CTRV == CV and linear fit exact",
+      np.allclose(fc.physics_baseline(Xs, CVs, "ctrv"), CVs, atol=1e-3)
+      and np.allclose(fc.physics_baseline(Xs, CVs, "linfit"), Ys, atol=1e-3))
+Xl, Yl, CVl = circle_track(2, 0.5, 10)
+check("CTRV falls back to CV at SOG <= 3 kn", np.allclose(fc.physics_baseline(Xl, CVl, "ctrv"), CVl))
+arr, ves = synth()
+Db = fc.Data(arr, ves, dev, baselines=("ctrv", "linfit"))
+ok = bool(torch.equal(fc.errors(Db, None, 2), fc.errors(fc.Data(arr, ves, dev), None, 2)))
+for b in ("ctrv", "linfit"):
+    lo, hi = Db.rng[2]
+    ref = np.hypot(*(fc.physics_baseline(arr["X"], arr["CV"], b) - arr["Y"]).T)[lo:hi]
+    ok &= np.allclose(fc.errors(Db, None, 2, b).cpu().numpy(), ref, rtol=1e-4, atol=1e-2)
+check("baseline errors via Data (rotated frame) == direct computation; CV path unchanged", ok)
+
 # 4 ------------------------------------------------------- data, zero head, predict paths
 arr, ves = synth()
 D = fc.Data(arr, ves, dev)
@@ -155,7 +196,7 @@ if a.data:
     for s in (1, 2):
         e_cv, e_0 = fc.errors(D, None, s), fc.errors(D, p0, s)
         check(f"real data: zero-head == CV (split {s})", torch.allclose(e_cv, e_0, atol=0.05),
-              f"CV mean {float(e_cv.mean()):.1f} m")
+              f"CV mean {float(e_cv.mean()):.1f} m" if s == 1 else "(test-split value not printed)")
     print("feature means (train, course frame):", dict(zip(fc.FEATURES, np.round(D.xm, 3))))
     print("residual RMS along/cross [m]:", np.round(D.ys, 1))
     cfg = argparse.Namespace(batch=64, pooled_batch=1024, loss="fde", clip=5.0)

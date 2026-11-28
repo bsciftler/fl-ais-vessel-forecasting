@@ -25,7 +25,7 @@ ap.add_argument("--boot", type=int, default=10000)
 a = ap.parse_args()
 rng = np.random.default_rng(0)
 PLEASURE = "sailing/pleasure"
-ORDER = ["CV", "local", "pooled", "fedavg 0.25", "fedavg 0.5", "fedavg 1", "fedavg 1 uniform",
+ORDER = ["CV", "CTRV", "linear fit", "local", "pooled", "fedavg 0.25", "fedavg 0.5", "fedavg 1", "fedavg 1 uniform",
          "fedavg 0.25 +FT", "fedavg 0.5 +FT", "fedavg 1 +FT", "fedavg 1 uniform +FT"]
 CONTRASTS = [  # (method, reference) - statements made in the discussion of the main results
     ("fedavg 1 uniform", "fedavg 1"),          # equal vs sample-count weighting
@@ -49,7 +49,7 @@ def load(sel):
             f = os.path.join(d, f"per_vessel_{sel}{suffix}.csv")
             if os.path.exists(f):
                 df = pd.read_csv(f)
-                df["cfg"], df["seed"] = label, (m["seed"] if m["arm"] != "cv" else 0)
+                df["cfg"], df["seed"] = label, (m["seed"] if m["arm"] not in ("cv", "ctrv", "linfit") else 0)
                 rows.append(df)
     df = pd.concat(rows, ignore_index=True)
     seeds = df.groupby("cfg").seed.nunique()

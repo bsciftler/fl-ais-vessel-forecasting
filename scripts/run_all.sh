@@ -12,6 +12,8 @@ mkdir -p "$RUNS"; cp "$TUNED" "$RUNS/tuned_used.json"
 J="$RUNS/jobs.txt"
 C="--data $DATA --out $RUNS --tuned $TUNED"
 echo "$C --arm cv" > "$J"
+echo "$C --arm ctrv" >> "$J"      # training-free baselines added after the results (D-25)
+echo "$C --arm linfit" >> "$J"
 for s in $(seq 1 "$SEEDS"); do      # slowest jobs first for better GPU packing
   echo "$C --arm fedavg --frac 0.25 --seed $s" >> "$J"
   echo "$C --arm fedavg --frac 0.5 --seed $s"  >> "$J"

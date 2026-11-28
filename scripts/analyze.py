@@ -18,7 +18,7 @@ ap.add_argument("--boot", type=int, default=10000)
 a = ap.parse_args()
 rng = np.random.default_rng(0)
 PLEASURE = "sailing/pleasure"
-ORDER = ["CV", "local", "pooled", "fedavg 0.25", "fedavg 0.5", "fedavg 1", "fedavg 1 uniform",
+ORDER = ["CV", "CTRV", "linear fit", "local", "pooled", "fedavg 0.25", "fedavg 0.5", "fedavg 1", "fedavg 1 uniform",
          "fedavg 0.25 +FT", "fedavg 0.5 +FT", "fedavg 1 +FT", "fedavg 1 uniform +FT"]
 
 
@@ -34,7 +34,7 @@ def load(sel):
             if not os.path.exists(f):
                 continue
             df = pd.read_csv(f)
-            df["cfg"], df["seed"] = label, (m["seed"] if m["arm"] != "cv" else 0)
+            df["cfg"], df["seed"] = label, (m["seed"] if m["arm"] not in ("cv", "ctrv", "linfit") else 0)
             rows.append(df)
             metas.append(dict(cfg=label, seed=m["seed"], bytes=m.get(f"bytes_{sel}", 0),
                               round=m.get(f"round_{sel}"), val=m.get(f"val_{sel}"),

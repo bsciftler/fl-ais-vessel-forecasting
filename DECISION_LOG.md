@@ -357,3 +357,37 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - **Not included:** a +10 min horizon (R5), FedProx and personalised FL variants. These are kept in reserve for the review.
 - **Paper B (follow-up, later):** a multi-port FL benchmark (2–3 ports, FL variants) for Ocean Engineering. It must use new results only and cite Paper A.
 - **Not this manuscript:** Maritime Policy & Management (scope) and Seatific (no Scopus/WoS indexing found; it would use up the result).
+
+## D-25 · 28 Nov · Additional physics baselines (R2): definitions fixed before any computation
+- **Why:** Journal of Navigation reviewers will expect a turn-aware kinematic baseline. Turns dominate the error (CV: 891 m on turns vs 316 m straight).
+- **CTRV (constant turn rate and velocity):**
+  - **Speed and heading:** the SOG at forecast time, and the COG at forecast time as initial heading χ0. The speed is scaled by |(sin, cos)| of the interpolated COG, exactly as in CV, so CTRV reduces to CV when the turn rate is zero.
+  - **Turn rate:** ω = wrap(h2 − h1) / 180 s. Here h1 and h2 are the directions of the two most recent non-overlapping 3-min track chords (minutes −6 to −3 and −3 to 0). For a circular track this estimate is exact.
+  - **Fall-back to CV (ω = 0)** if COG is unknown, if SOG ≤ 3 kn, or if either chord is shorter than 50 m.
+  - **Limit:** |ω| is clipped to 1°/s.
+  - **Prediction over T = 300 s:** east = v/ω·(cos χ0 − cos(χ0 + ωT)), north = v/ω·(sin(χ0 + ωT) − sin χ0).
+- **Linear fit (linfit):** the least-squares velocity through the last 4 positions (minutes −3 to 0) × 5 min. In terms of the one-minute steps s1, s2 and s3 (oldest first), the prediction is 1.5·s1 + 2·s2 + 1.5·s3.
+- **Seen beforehand:**
+  - CTRV: never computed on these data.
+  - Linfit: a related 3-min mean-velocity baseline was seen in the D-06 diagnostic (median 440 m vs CV 317 m, all windows).
+- **Use:**
+  - **Original study:** reported as *baselines added after the results*, next to CV. The pre-specified decision rule (vs CV) is not changed.
+  - **Replication (R1):** pre-registered. The "physics reference" is whichever of CV, CTRV and linfit has the lowest vessel-equal *validation* error.
+- **Code:** `fl_core.physics_baseline`, train_fl arms `ctrv` and `linfit`, and tests in `test_fl.py`. Existing arms are unaffected.
+
+## D-26 · 28 Nov · R2 implemented (code only; nothing computed on data yet)
+- **`fl_core.py`:**
+  - `physics_baseline()` follows the definitions in D-25 exactly.
+  - `Data(..., baselines=(...))` computes the requested baselines before the course-frame rotation and rotates them like CV.
+  - `errors`, `val_errors` and `test_table` take a `base` argument. The default is `"cv"`, so every existing call behaves as before.
+- **`train_fl.py`:** new arms `ctrv` and `linfit` (training-free, like `cv`). The meta file records the baseline's own validation error as `baseline_val`.
+- **`run_all.sh`:** adds the two jobs. On an existing runs folder only the new arms run; finished runs are skipped.
+- **`analyze.py` and `posthoc.py`:** order the new labels. Like CV, the new baselines have no seeds.
+- **`test_fl.py`:**
+  - 4 new checks:
+    - CTRV is exact on a constant-turn track, where CV errs by more than 100 m;
+    - on a straight track CTRV equals CV and the linear fit is exact;
+    - CTRV falls back to CV at SOG ≤ 3 kn;
+    - baseline errors computed through `Data` (rotated frame) match a direct computation, and the CV path is unchanged.
+  - Hygiene: the real-data check no longer prints the CV mean on the test split, only on the validation split. This matters before the replication.
+- **Provenance:** the hashes of the scripts behind the original results are in `results/provenance/sha256.txt` (commit e1965c8). The original `results/fl_summary.md` stays as recorded. Results including the new baselines go to a separate file.
