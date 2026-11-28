@@ -39,7 +39,7 @@ The script does everything:
 | Use fewer GPUs | `NGPU=2 ./reproduce.sh` |
 | Run only some stages | `STAGES="train analyze compare" ./reproduce.sh` |
 
-The stages, in order, are: `setup download audit preprocess verify test tune train analyze posthoc compare provenance`.
+The stages, in order, are: `setup download audit preprocess verify test tune train analyze posthoc figures compare provenance`.
 
 ## Running a new study (other port, period or definitions)
 

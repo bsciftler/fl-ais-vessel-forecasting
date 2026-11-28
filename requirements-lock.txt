@@ -33,3 +33,4 @@ torch==2.15.0
 triton==3.9.0
 typing_extensions==4.16.0
 tzdata==2026.6
+matplotlib  # added 28 Nov 2026 for figures (D-27); exact version recorded in results/*/provenance/pip_freeze.txt

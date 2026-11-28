@@ -22,7 +22,7 @@ for k in $(grep -oE '^[A-Z_][A-Z0-9_]*=' "$CONFIG" | tr -d '='); do
   [[ -n "${!k+x}" ]] && saved+="$k=$(printf %q "${!k}")"$'\n'
 done
 set -a; source "$CONFIG"; eval "$saved"; set +a
-ALL="setup download audit preprocess verify test tune train analyze posthoc compare provenance"
+ALL="setup download audit preprocess verify test tune train analyze posthoc figures compare provenance"
 STAGES=${STAGES:-$ALL}
 PY=.venv/bin/python
 LOG=logs/$STUDY
@@ -112,6 +112,13 @@ fi
 if has posthoc; then
   say "posthoc: post-hoc analyses P1-P4 -> $RESULTS/posthoc.md"
   run posthoc $PY scripts/posthoc.py "$RUNS" --data "$WORK" --out "$RESULTS/posthoc.md" > /dev/null
+fi
+
+if has figures; then
+  say "figures: paper figures from the result tables (+ AIS density map) -> $RESULTS/figures"
+  run figures $PY scripts/figures.py --summary "$RESULTS/fl_summary.md" --posthoc "$RESULTS/posthoc.md" \
+      --ais-dir "$AIS_DIR" --first-day "$FIRST_DAY" --last-day "$LAST_DAY" \
+      --box "$LAT_MIN,$LAT_MAX,$LON_MIN,$LON_MAX" --out "$RESULTS/figures"
 fi
 
 if has compare && [[ -n ${REF_SUMMARY:-} && -f $REF_SUMMARY && -f $RESULTS/fl_summary.md ]]; then

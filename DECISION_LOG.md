@@ -391,3 +391,17 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
     - baseline errors computed through `Data` (rotated frame) match a direct computation, and the CV path is unchanged.
   - Hygiene: the real-data check no longer prints the CV mean on the test split, only on the validation split. This matters before the replication.
 - **Provenance:** the hashes of the scripts behind the original results are in `results/provenance/sha256.txt` (commit e1965c8). The original `results/fl_summary.md` stays as recorded. Results including the new baselines go to a separate file.
+
+## D-27 · 28 Nov · Figures (R3)
+- **What:**
+  - `scripts/figures.py` and a `figures` stage in `reproduce.sh`.
+  - **Figures 3–6** (motion categories, forest plot, weighting trade-off, communication vs accuracy) are drawn **only from the Markdown result tables**: `fl_summary.md` and `posthoc.md`.
+    - Every plotted number and interval is therefore the one reported in the text. No new statistics.
+    - `--extra-summary` adds arms missing from the main summary (CTRV, linear fit) without replacing any existing numbers. The bootstrap stream in `analyze.py` changes when arms are added, so the reported CIs always come from the original file.
+  - **Figure 1:** density of AIS fixes, from the filtered daily files.
+  - **Figure 2:** the set-up diagram, drawn in TikZ in the manuscript.
+- **Design rules:**
+  - print-safe, because print is greyscale unless paid: every series also differs by marker shape or fill;
+  - at most 3 hues from a validated palette, grey for the physics baselines;
+  - single y-axis; 127 mm text width; serif fonts; PDF for the draft, TIFF on request.
+- **Environment:** matplotlib added to the requirements. Its version is recorded by the provenance stage.
