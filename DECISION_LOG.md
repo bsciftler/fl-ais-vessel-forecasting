@@ -1,0 +1,335 @@
+# Decision log: Idea 1, vessel-level federated 5-min forecasting (NY Harbor AIS)
+
+This is a chronological record of every design, tuning and analysis decision. For each one it gives the reason and **what results had been seen at the time**.
+Times are UTC, taken from the session transcript and the VM logs. The pre-specified protocol is [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md). This log is the audit trail behind it.
+
+**Rule for future entries:** add an entry *before* acting on a decision. Never edit a past entry; correct it with a new one.
+
+## Exposure summary: what had been seen before each stage
+
+| Stage | Test-split results seen? |
+|---|---|
+| Cohort audit, preprocessing (D-04 to D-06) | Only statistics of the CV baseline (no parameters to fit), computed on all windows together with the test windows |
+| **Smoke test of pipeline v1 (D-07)** | **Yes.** Test errors of CV, Local, FedAvg 25 % and FedAvg uniform (v1 design, 20–80 rounds) |
+| Redesign v2 and protocol (D-08, D-09) | The smoke-test numbers above, nothing from v2 |
+| Tuning stages 1, 1b, 1c (D-11 to D-14) | No. Selection used validation only. The tuning runs also wrote test CSVs to `runs_tune/*/per_vessel_*.csv`; **these have not been opened and must not be** |
+| Final runs (D-16) | Read for the first time on 28 Nov 12:14 (`results/fl_summary.md`) |
+| Post-hoc analyses (D-17) | Declared after the final results were seen |
+
+---
+
+## D-01 · 27 Nov 10:51 · Research question and design
+- **Decision:** Idea 1 of `Seatific_Feasibility.md`: does federated learning help vessels with little local training history?
+  - Each vessel is a client, and the model predicts displacement 5 minutes ahead.
+  - The arms are CV, Local GRU, Pooled GRU, and FedAvg at 25, 50 and 100 % participation.
+  - Results are reported at a fixed number of rounds and at equal cumulative client updates.
+  - The analysis uses vessel-equal paired differences with a vessel bootstrap.
+- **Why:** this was the design recommended by the feasibility study.
+- **Seen:** nothing.
+
+## D-02 · 27 Nov · Data source and period
+- **Decision:** NOAA MarineCadastre AIS, 2023 daily files, NY Harbor box (lat 40.35–41.00, lon −74.35 to −73.55), 5 Jun – 30 Jul 2023 (56 days).
+- **Why:**
+  - The 2024 files are listed by NOAA but return 404.
+  - Eight weeks allows a 5 / 1 / 2-week split by whole passages.
+  - Summer gives the most traffic, including leisure craft.
+- **Seen:** nothing.
+
+## D-03 · 27 Nov 11:28 · Compute environment
+- **Decision:** all processing and training runs on the GCP VM `prompt-sensitivity` (4× NVIDIA L4, torch 2.15.0+cu132). Nothing runs on the author's Mac.
+- **Why:** this was the author's instruction, for speed and reproducibility.
+- **Scientific impact:** none.
+
+## D-04 · 27 Nov ~11:37 · Cohort definition (audit)
+- **Decision: passages and splits**
+  - A passage is a run of fixes with SOG ≥ 1 kn and gaps ≤ 150 s, ended by ≥ 10 min stopped, and at least 15 min long.
+  - Splits are chronological by whole passage: train ≤ 9 Jul, validation 10–16 Jul, test 17–30 Jul. Passages that cross a boundary are discarded.
+- **Decision: vessel groups**
+  - Sparse vessels have 1–3 training passages; rich vessels have 4 or more.
+  - A vessel is eligible if it has at least 1 training and at least 1 test passage.
+- **Why:**
+  - Splitting by whole passage prevents the same trip appearing in more than one split.
+  - The sparse threshold gives a sparse group big enough for vessel-level CIs.
+- **Result (counts only):**
+  - 16.99 M fixes and 3,441 MMSIs.
+  - 969 eligible vessels: 192 sparse and 777 rich.
+  - Proceed (go).
+- **Noted at the time:** 130 of the 192 sparse vessels are sailing/pleasure craft. This confound is handled by a pre-specified sensitivity analysis.
+
+## D-05 · 27 Nov · Windows and quality control
+- **Decision:**
+  - Windows are 10 one-minute history steps followed by a +5 min target, on a 60-s grid with a 1-min stride.
+  - Windows containing a step faster than 50 kn are dropped.
+  - Vessels left without training or test windows after quality control are dropped and the clients re-indexed.
+- **Why:** to remove AIS position jumps, and so that every client can be both trained and evaluated.
+
+## D-06 · 27 Nov ~11:52 · Motion categories and choice of baseline
+- **Decision: motion categories**
+  - "Turning" means a direction change of more than 30° between the 3-min chord at the end of the history and the 3-min chord at the end of the horizon.
+  - Low-speed windows (SOG ≤ 3 kn) form a separate category.
+  - The first definition labelled 54.6 % of windows as turning, including 80 % of windows at ≤ 1 kn. That reflects GPS jitter, not manoeuvring.
+- **Decision: baseline**
+  - The CV baseline extrapolates SOG and COG. Alternatives were last step × 5 and the 3-min mean velocity.
+- **Seen:** CV error statistics over **all windows, including the test windows**:
+  - mean 584 m and median 317 m;
+  - by vessel type and motion category;
+  - for the alternative baselines: last step 360 m and 3-min velocity 440 m (medians).
+- **Deviation note:** the baseline was chosen with test windows in view.
+  - CV has no fitted parameters.
+  - Picking the strongest baseline makes the comparison harder for learned models, not easier.
+  - Report this in Methods.
+
+## D-07 · 27 Nov 12:01 · Smoke test of pipeline v1: **test-split results seen** ⚠
+- **Pipeline v1:**
+  - geographic (east/north) frame;
+  - target = residual over CV, centred and standardised;
+  - MSE loss and a randomly initialised head;
+  - 20 rounds for local models and 80 rounds for FedAvg 25 %;
+  - errors on the test split printed during training.
+- **Seen (test split, vessel-equal, 1 seed):**
+
+  | Arm | All (m) | Sparse (m) | Rich (m) |
+  |---|---|---|---|
+  | CV | 463.0 | 429.3 | 471.3 |
+  | Local | 499.2 | 613.4 | 470.9 |
+  | FedAvg 25 % | 499.9 | 497.5 | 500.5 |
+  | FedAvg uniform | 476.9 | 464.8 | 479.9 |
+
+  Every learned arm was worse than CV.
+- **Deviation:** a smoke test should only have checked that the code runs, on validation data. Printing test errors broke the separation between design and evaluation. **Disclose in the paper.**
+
+## D-08 · 27 Nov 12:03 → 28 Nov · Redesign to pipeline v2 (partly motivated by D-07)
+- **Decision:**
+  1. A course-aligned frame: along- and cross-track relative to COG, or relative to the 3-min chord when SOG ≤ 3 kn or COG is unknown.
+  2. An uncentred residual over CV, with the output head initialised at zero so that every model starts exactly at CV.
+  3. Loss = mean Euclidean error, the same as the reported metric.
+  4. Per-client gradient clipping at 5.
+  5. Per-vessel early stopping for Local and fine-tuning, with CV (round 0) as a candidate; vessels without validation windows use the best common round.
+  6. Pooled training with 50 steps × 1024 per round.
+  7. Errors on the test split are computed only after selection and are never printed during training.
+  8. Correctness tests (`scripts/test_fl.py`).
+- **Why:**
+  - Learned models should never start worse than the physics baseline, and the loss should optimise the metric that is reported.
+  - The v1 Local models overfit, with errors rising between rounds 10 and 20.
+  - These are standard choices and were made without trying alternatives on the test set. v2 was never compared with v1 on any split.
+- **Risk:** the redesign was triggered by test results.
+  - Mitigation: from here on, every selection uses validation only.
+  - **The definitive mitigation is an untouched replication (D-18).**
+
+## D-09 · 27–28 Nov (before any v2 test result) · Pre-specified protocol written
+- **Decision:** `EXPERIMENT_PROTOCOL.md` fixes the data, model, arms, selection rules, hyperparameter grid, outcomes, primary contrast, sensitivity analyses and the decision rule.
+  - The decision rule: a FedAvg gain over Local that does not also beat CV limits the operational case for FL.
+- **Correction (28 Nov, this log):** the protocol said it was fixed "before any test-set result is seen". That is accurate for pipeline v2 only, because of D-07. The wording has been corrected in the protocol.
+
+## D-10 · 28 Nov 08:01 · Correctness verified
+- **Result:** `test_fl.py` passed 17/17 checks on synthetic and real data. These include:
+  - the stacked GRU equals `torch.nn.GRU`;
+  - batched Adam with per-client clipping equals training each client separately;
+  - the zero-head model reproduces CV exactly on the validation and test splits;
+  - the frame transform preserves distances.
+- **Facts recorded:** 603 of 969 vessels have validation windows, and 13,762 model parameters.
+
+## D-11 · 28 Nov ~07:59 · Tuning stage 1 (validation only, seed 0)
+- **Decision:**
+  - Grid: lr ∈ {3e-4, 1e-3, 3e-3} for pooled and local; lr × K ∈ {5, 10, 20} for FedAvg at 100 %; 400 rounds.
+  - Tuning metric for Local: validation error at the best common round, not the per-vessel selection. The per-vessel selection is optimistic and favours noisy settings.
+- **Result:** FedAvg was at the edge of its lr/K grid and still improving at round 390/400; pooled was still improving at round 400/400.
+
+## D-12 · 28 Nov ~08:00 · Amendment 1: tuning stage 1b
+- **Decision:** add FedAvg lr {3e-3, 1e-2} × K {20, 40} at 1000 rounds, pooled lr {3e-3, 1e-2} at 1000 rounds, and local lr 1e-4. The round budget becomes part of each arm's tuned configuration.
+- **Why:** the stage-1 grid did not bracket the optimum.
+- **Seen:** validation results only.
+
+## D-13 · 28 Nov 09:13 · Amendment 2: tuning stage 1c, the last one (pre-committed)
+- **Stage 1b results:**
+  - FedAvg: lr 1e-2 with K 20 gave 458.2 m. The lr was at the upper edge, and K 40 was worse than K 20 at both learning rates.
+  - Pooled: lr 3e-3 gave 434.6 m, best at round 900/1000, still improving.
+  - At 1000 rounds, pooled sees about 51 M training samples against about 1.2 B for FedAvg.
+- **Decision:** add FedAvg lr 3e-2 × K 20, FedAvg lr 1e-2 × K 10 at 1000 rounds, and pooled lr {1e-3, 3e-3} at 3000 rounds.
+- **Pre-commitment:** the selection after stage 1c is final. Any remaining flag is reported as a limitation.
+
+## D-14 · 28 Nov 09:48 · Hyperparameters frozen
+- **Frozen** (validation; CV 502.0 m):
+
+  | Arm | Setting | Validation error (m) | Notes |
+  |---|---|---|---|
+  | FedAvg | lr 1e-2, K 10, R 1000 | 455.1 | best round 880; lr 3e-2 peaked at round 80; K 10 < 20 < 40 |
+  | Local | lr 3e-4 | 463.8 | |
+  | Pooled | lr 1e-3, R 3000 | 430.7 | |
+
+- **The same settings apply to:**
+  - every FedAvg variant (25, 50 and 100 % participation, and uniform weighting). **Uniform FedAvg was not tuned separately.**
+  - fine-tuning, which uses the local lr of 3e-4 for 30 rounds × 10 steps.
+- **Limitations recorded:**
+  - Pooled's best round was its last (3000/3000; the extra 2000 rounds gained 3.9 m), so pooled is a slightly conservative centralised reference.
+  - K = 5 was not tried at lr 1e-2.
+
+## D-15 · 28 Nov 10:06 · Final runs launched
+- **Decision:** 31 jobs (CV, plus 6 arms × seeds 1–5), written to the new folder `runs_final`, with `tuned_used.json` archived alongside.
+- **Selection rules:**
+  - *Fixed:* best validation round within R.
+  - *Equal:* best validation round within R / participation fraction.
+- **Seen:** nothing until all jobs had finished at about 12:00.
+
+## D-16 · 28 Nov 12:14 · Primary result read and interpreted (recorded before any post-hoc analysis)
+- **Primary contrast: FedAvg − Local on sparse vessels.** FedAvg is better (fixed rounds):
+
+  | FedAvg participation | Difference (m) | 95 % CI |
+  |---|---|---|
+  | 25 % | −41.3 | [−69.0, −14.7] |
+  | 50 % | −39.6 | [−70.0, −11.7] |
+  | 100 % | −34.9 | [−66.3, −7.0] |
+
+- **Decision rule.** FedAvg − CV on sparse vessels:
+  - 25 %: +9.6 m [−10.8, +26.3]
+  - 100 %: +16.1 m [−9.2, +36.2]
+
+  **The pre-specified FedAvg does not beat CV for sparse vessels.** The decision rule therefore limits the operational case for FL with sample-count weighting.
+- **Context:**
+  - Pooled does not beat CV for sparse vessels either: −6.0 m [−33.3, +12.6].
+  - Local is worse than CV for sparse vessels: +50.9 m.
+- **Secondary, pre-specified ablations and personalisation:**
+  - FedAvg with uniform weights, sparse vessels:
+    - vs CV: −24.5 m [−42.2, −11.5], better for 66 % of vessels;
+    - vs Local: −75.5 m.
+  - FedAvg + fine-tuning, all vessels:
+    - vs Local: −21.6 m [−27.8, −15.6], better for 73 % of vessels;
+    - vs CV: −55.3 m.
+  - Participation rate 25, 50 or 100 %: results within about 6 m of each other; 25 % uses about one sixth of the bytes.
+  - Equal-updates selection gives the same conclusions as fixed rounds.
+- **Interpretation rule adopted:** the uniform-weighting result is a **secondary, hypothesis-generating** finding.
+  - It is an ablation, it was not tuned separately, and it was favourable in the v1 smoke test (D-07) too.
+  - It is not described as confirming FL until it has been replicated (D-18).
+
+## D-17 · 28 Nov 12:17 · Post-hoc analyses declared (after results)
+- **Script:** `scripts/posthoc.py`; output `results/posthoc.md`. It is labelled post-hoc and descriptive, with unadjusted CIs.
+
+| ID | Analysis | Why it is needed |
+|---|---|---|
+| P1 | Window-weighted error (every forecast counts equally) | The primary metric weights vessels equally, and that favours uniform client weighting by construction. This shows whether the conclusion holds from a traffic operator's point of view. |
+| P2 | Sparse and rich vessels × sailing/pleasure versus other types, against CV and Local, with CIs | The pre-specified sensitivity analysis only compared against Local. The decision rule needs the comparison against CV. |
+| P3 | Vessels with and without validation windows | Tests the explanation that Local fails on sparse vessels because they cannot stop training early on their own data. |
+| P4 | Direct paired contrasts behind statements in the discussion: uniform vs sample-weighted, uniform vs pooled, fine-tuning vs pooled, value of fine-tuning, participation rate | Statements in the paper need their own paired CIs, not differences between two group means. |
+
+- **Also recorded:** SHA-256 hashes of the data and code, `pip freeze` and the GPU list, in `results/provenance/`.
+
+## D-18 · Open: confirmatory replication (proposed, not yet adopted)
+- **Proposal:** a new 8-week period that has never been downloaded (for example 2023-08-07 to 2023-10-01, same harbour), or a second port.
+  - Same code, same split rules, same frozen hyperparameters (D-14), no tuning.
+  - Primary hypotheses fixed in advance:
+    - (H1) FedAvg with sample weighting at 25 % participation − CV < 0 on sparse vessels;
+    - (H2) FedAvg with uniform weighting − CV < 0 on sparse vessels.
+- **Must be written into the protocol, dated and frozen before any replication data is downloaded.**
+- **Why:** it is the only full remedy for D-06 and D-07, and for selecting the uniform-weighting finding after seeing the results.
+
+## D-19 · 28 Nov ~12:30 · Post-hoc results (P1 to P4) read: descriptive, unadjusted
+- **Provenance:** recorded in `results/provenance/`, written 12:27:56 UTC.
+  - 56 daily files.
+  - SHA-256 hashes of `windows.npz` (84b4e371…), `vessels.csv` (d866fcee…), `tuned.json` and all scripts.
+  - `pip freeze`, 4× L4, torch 2.15.0+cu132.
+- **P1, window-weighted metric.** The ranking changes; the primary conclusion does not.
+  - **What the metric is made of:** ferries are 41 % of test windows and towing 29 %. Sailing/pleasure craft are 438 vessels but only 8 % of windows.
+  - **All vessels, against Local:**
+
+    | Arm | Window-weighted difference (m) | 95 % CI |
+    |---|---|---|
+    | FedAvg with sample weights | +37 to +44 (worse) | excludes 0 |
+    | FedAvg with uniform weights | +76.3 (worse) | [+54.1, +100.2] |
+    | Pooled | −21.2 | [−37.5, −5.2] |
+    | FedAvg 25 % + fine-tuning | −12.8 | [−21.2, −4.6] |
+
+  - **Sparse vessels, against CV:**
+
+    | Arm | Window-weighted difference (m) | 95 % CI |
+    |---|---|---|
+    | FedAvg 25 % | +4.1 | [−1.5, +11.0] |
+    | FedAvg 100 % | +8.4 | [+1.7, +17.1] |
+    | FedAvg with uniform weights | −13.8 | [−18.0, −10.3] |
+
+    **The decision-rule verdict (D-16) does not change when forecasts rather than vessels are weighted.**
+- **P2, sailing/pleasure versus other types**, differences against CV, vessel-equal:
+
+  | Group | FedAvg, sample weights | FedAvg, uniform weights | FedAvg + fine-tuning | Pooled |
+  |---|---|---|---|---|
+  | Sparse sailing/pleasure (130) | +19 to +27 (CIs include 0) | −25.9 [−51.5, −7.2] | — | — |
+  | Sparse other types (62) | −6 to −10 (CIs include 0) | −21.8 [−30.1, −14.2] | −20 to −21 (CIs exclude 0; 69–73 % improved) | −11.8 [−20.7, −3.4] |
+  | Rich sailing/pleasure | — | — | — | — |
+
+  - For rich sailing/pleasure craft, Local ≈ CV (+1.4 m): even with plenty of data, a vessel's own model does not beat CV for leisure craft.
+  - For sparse vessels of other types, the pre-specified FedAvg + fine-tuning arm does beat CV. This is a post-hoc subgroup result.
+- **P3, vessels with and without validation windows:**
+  - Sparse vessels: 62 with, 130 without. **These counts equal the pleasure/other split by coincidence; the sets differ but overlap heavily (confounded).**
+  - **Local vs CV:**
+    - sparse with validation windows: +7.8 [−2.9, +19.3];
+    - sparse without: +71.5 [+36.5, +110.4];
+    - rich without: +8.3 m, against −82.1 m for rich with.
+  - **FedAvg 25 % vs Local on sparse vessels:**
+    - without validation windows: −60.7 [−100.8, −24.0];
+    - with validation windows: −0.7 [−25.7, +23.7].
+  - **Interpretation:** FedAvg's advantage over Local on sparse vessels comes almost entirely from vessels where Local cannot stop early on its own data. It is a regularisation effect against a weak local baseline, which is why CV is the right comparator (D-16).
+- **P4, direct contrasts.** Difference = first arm − second arm; negative favours the first arm.
+
+  | Contrast | Vessel-equal | Window-weighted |
+  |---|---|---|
+  | Uniform − sample-weighted FedAvg, all vessels | −15.9 [−20.2, −11.6] | +39.1 [+27.1, +51.0] |
+  | Uniform − sample-weighted FedAvg, sparse vessels | −40.6 | — |
+  | Uniform FedAvg − Pooled, sparse vessels | −18.5 [−28.0, −6.7] | −8.8 [−13.1, −5.5] |
+  | FedAvg 25 % + fine-tuning − Pooled, all vessels | −6.3 [−10.7, −1.8] | +8.3 [−1.4, +17.9] |
+  | FedAvg 25 % + fine-tuning − Pooled, sparse vessels | +12.2 [+0.9, +24.6] | — |
+  | Fine-tuning effect (FedAvg 25 % + FT − FedAvg 25 %), rich vessels | −31.0 | — |
+  | Fine-tuning effect (FedAvg 25 % + FT − FedAvg 25 %), sparse vessels | −3.5 [−12.3, +5.6] | — |
+  | FedAvg 25 % − FedAvg 100 %, all vessels | −2.4 [−3.8, −0.7] | +7.0 [+4.6, +9.5] |
+
+  - **The weighting is a trade-off between who benefits:** uniform weighting helps vessels with little data and hurts high-traffic vessels.
+  - **Personalised FL roughly matches pooling** without moving the data:
+    - better per vessel;
+    - no detectable difference per forecast (CI includes 0);
+    - worse for sparse vessels.
+  - **Fine-tuning helps only vessels with data.**
+  - **Participation rate makes no practical difference** (a few metres either way).
+- **Equal-updates selection:** same conclusions; numbers within about 2 m.
+- **Paper framing adopted (from these results):**
+  1. Primary result: the pre-specified FL does not beat CV for vessels with little data.
+  2. The apparent advantage over Local comes from regularisation where early stopping is impossible.
+  3. The client weighting decides whose traffic the shared model serves.
+  4. Personalised FL roughly matches pooled training fleet-wide while the data stays on board.
+
+  Items 2 to 4 are labelled post-hoc or secondary.
+
+## D-20 · Reserved for the replication decision (see D-18)
+
+## D-21 · 28 Nov · Requirement: a reproducible, easy-to-rerun and editable package
+- **Requirement (author):** the final results must be easy to replicate: download, run, done. The pipeline must also be editable for new studies.
+- **Decision:** add an orchestration layer around the unchanged analysis code.
+  - `reproduce.sh` runs every stage: setup, download, audit, preprocess, verify, test, tune, train, analyze, posthoc, compare and provenance. Each stage can be resumed.
+  - `config/nyh_2023.env` holds every study setting. Any of them can be overridden from the environment.
+  - `config/tuned_nyh_2023.json` is the frozen hyper-parameter file, identical to `runs_final/tuned_used.json`.
+  - `requirements-lock.txt` pins the exact packages of the original run (from `pip freeze`).
+  - `scripts/tune_all.sh` runs tuning stages 1, 1b and 1c.
+  - `scripts/compare_results.py` compares a reproduction with `results/fl_summary.md` number by number. The tolerance is 5 m, because GPU training is not bit-for-bit deterministic.
+  - The README, and a `.gitignore` that keeps `runs_final/` (12 MB of original per-vessel results) so the results can be re-analysed without retraining.
+  - The historical VM install bundles moved to `archive/vm_bundles/`.
+- **Changes to existing scripts (orchestration only; defaults identical, results unaffected):**
+  - `download_ais_nyh.sh`: the box and output folder can be set from the environment.
+  - `gpu_queue.sh`: an `NGPU` override, a CPU fallback and a `PY` override.
+  - The analysis scripts (`fl_core.py`, `train_fl.py`, `preprocess.py`, `cohort_audit.py`, `analyze.py`, `posthoc.py`, `select_hparams.py`, `test_fl.py`) are **unchanged**. Their SHA-256 hashes match `results/provenance/sha256.txt`.
+- **Validation plan:** run the package end to end on the VM in a fresh folder.
+  1. `verify` must reproduce the data hashes exactly.
+  2. `compare` must agree with the original results within the tolerance.
+  3. Re-analysing `runs_final` must reproduce `results/fl_summary.md` exactly.
+- **Still open:**
+  - a public archive (GitHub + Zenodo DOI);
+  - the licence;
+  - the citation;
+  - adding the files that are still only on the VM: `results/audit_8wk/`, `work/preprocess_log.txt` and `work/cv_check.txt`.
+
+## D-22 · 28 Nov · Archive, licences, citation
+- **Decisions (author):**
+  - Version the package with git in a **private** GitHub repository until submission. Make it public at submission and link it to Zenodo for a DOI.
+  - Licences: code under MIT; results and documents under CC BY 4.0.
+  - Citation author: Bekir Sait Ciftler.
+- **Kept out of the repository:**
+  - the raw and processed data (recreated by `reproduce.sh`);
+  - `Seatific_Feasibility.md`, which also describes unpublished Ideas 2–3;
+  - `GCP_GUIDE.md`, which holds account-specific cloud details.
+- **Redaction:** in the logs under `runs_final/logs/`, the VM home folder in Python warning paths was replaced by `~/`. No result values were changed; the originals remain on the VM.

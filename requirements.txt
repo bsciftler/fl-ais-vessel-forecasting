@@ -1,0 +1,7 @@
+# Loose requirements (any platform). The exact versions of the original run are in requirements-lock.txt
+# (Linux x86_64, CUDA 13), which reproduce.sh uses by default. Set LOCKED=0 to use this file instead.
+numpy>=2.0
+pandas>=2.2
+pyarrow
+tabulate
+torch>=2.4

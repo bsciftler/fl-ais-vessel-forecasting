@@ -1,0 +1,44 @@
+~/paper3/scripts/fl_core.py:86: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  return torch.as_tensor(np.ascontiguousarray(a), dtype=dt, device=device)
+[local_s3] 969 vessels (603 with validation windows), CV validation error 502.0 m
+[local_s3] round 10/400  train 0.6365  val 470.3 m  (per-vessel selected 461.4)  8s
+[local_s3] round 20/400  train 0.6020  val 467.0 m  (per-vessel selected 450.9)  17s
+[local_s3] round 30/400  train 0.5756  val 464.0 m  (per-vessel selected 444.7)  25s
+[local_s3] round 40/400  train 0.5527  val 465.5 m  (per-vessel selected 440.8)  33s
+[local_s3] round 50/400  train 0.5335  val 468.0 m  (per-vessel selected 437.2)  41s
+[local_s3] round 60/400  train 0.5174  val 471.1 m  (per-vessel selected 434.4)  50s
+[local_s3] round 70/400  train 0.5026  val 472.6 m  (per-vessel selected 431.9)  58s
+[local_s3] round 80/400  train 0.4886  val 474.5 m  (per-vessel selected 430.0)  66s
+[local_s3] round 90/400  train 0.4761  val 475.7 m  (per-vessel selected 428.2)  74s
+[local_s3] round 100/400  train 0.4661  val 477.3 m  (per-vessel selected 426.6)  82s
+[local_s3] round 110/400  train 0.4546  val 477.6 m  (per-vessel selected 424.8)  91s
+[local_s3] round 120/400  train 0.4443  val 477.8 m  (per-vessel selected 423.3)  99s
+[local_s3] round 130/400  train 0.4346  val 478.7 m  (per-vessel selected 422.0)  107s
+[local_s3] round 140/400  train 0.4268  val 479.3 m  (per-vessel selected 420.9)  115s
+[local_s3] round 150/400  train 0.4182  val 480.0 m  (per-vessel selected 419.8)  123s
+[local_s3] round 160/400  train 0.4108  val 480.9 m  (per-vessel selected 418.6)  132s
+[local_s3] round 170/400  train 0.4038  val 481.4 m  (per-vessel selected 417.7)  140s
+[local_s3] round 180/400  train 0.3978  val 482.8 m  (per-vessel selected 416.9)  148s
+[local_s3] round 190/400  train 0.3922  val 482.9 m  (per-vessel selected 416.0)  156s
+[local_s3] round 200/400  train 0.3859  val 483.8 m  (per-vessel selected 415.5)  165s
+[local_s3] round 210/400  train 0.3817  val 484.6 m  (per-vessel selected 414.8)  173s
+[local_s3] round 220/400  train 0.3768  val 484.9 m  (per-vessel selected 414.1)  181s
+[local_s3] round 230/400  train 0.3708  val 485.2 m  (per-vessel selected 413.5)  189s
+[local_s3] round 240/400  train 0.3658  val 486.1 m  (per-vessel selected 412.9)  197s
+[local_s3] round 250/400  train 0.3629  val 486.5 m  (per-vessel selected 412.3)  206s
+[local_s3] round 260/400  train 0.3574  val 486.3 m  (per-vessel selected 411.8)  214s
+[local_s3] round 270/400  train 0.3531  val 486.7 m  (per-vessel selected 411.4)  222s
+[local_s3] round 280/400  train 0.3497  val 487.4 m  (per-vessel selected 411.0)  230s
+[local_s3] round 290/400  train 0.3459  val 488.1 m  (per-vessel selected 410.6)  239s
+[local_s3] round 300/400  train 0.3413  val 487.8 m  (per-vessel selected 410.1)  247s
+[local_s3] round 310/400  train 0.3382  val 488.2 m  (per-vessel selected 409.7)  255s
+[local_s3] round 320/400  train 0.3352  val 489.0 m  (per-vessel selected 409.3)  263s
+[local_s3] round 330/400  train 0.3321  val 489.7 m  (per-vessel selected 408.9)  271s
+[local_s3] round 340/400  train 0.3290  val 489.9 m  (per-vessel selected 408.5)  280s
+[local_s3] round 350/400  train 0.3258  val 490.1 m  (per-vessel selected 408.2)  288s
+[local_s3] round 360/400  train 0.3220  val 490.9 m  (per-vessel selected 407.8)  296s
+[local_s3] round 370/400  train 0.3199  val 491.1 m  (per-vessel selected 407.5)  304s
+[local_s3] round 380/400  train 0.3179  val 491.6 m  (per-vessel selected 407.1)  312s
+[local_s3] round 390/400  train 0.3145  val 492.3 m  (per-vessel selected 406.7)  321s
+[local_s3] round 400/400  train 0.3120  val 492.9 m  (per-vessel selected 406.4)  329s
+[local_s3] done in 339s -> runs_final/local_s3

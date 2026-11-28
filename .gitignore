@@ -1,0 +1,15 @@
+# large or regenerable data: recreated by ./reproduce.sh
+.venv/
+data/
+work/
+runs/
+runs_tune/
+# runs_final/ (original per-vessel results, ~few MB) IS kept: re-analyse without retraining
+/logs/
+results/repro/
+__pycache__/
+*.pyc
+.DS_Store
+# kept private (not part of the replication package)
+Seatific_Feasibility.md
+GCP_GUIDE.md

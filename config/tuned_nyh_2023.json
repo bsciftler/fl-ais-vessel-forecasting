@@ -1,0 +1,15 @@
+{
+ "fedavg": {
+  "lr": 0.01,
+  "rounds": 1000,
+  "local_steps": 10
+ },
+ "local": {
+  "lr": 0.0003,
+  "rounds": 400
+ },
+ "pooled": {
+  "lr": 0.001,
+  "rounds": 3000
+ }
+}

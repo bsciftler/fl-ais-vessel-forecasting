@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite them as below. The paper reference will be added on publication."
+title: "Federated learning for 5-minute vessel trajectory forecasting in New York Harbor: replication package"
+type: software
+authors:
+  - family-names: Ciftler
+    given-names: Bekir Sait
+version: 1.0.0
+license: MIT
+keywords:
+  - federated learning
+  - AIS
+  - vessel trajectory forecasting
+  - maritime
+  - FedAvg
+  - reproducibility
