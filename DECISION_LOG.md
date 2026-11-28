@@ -344,3 +344,16 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - R3: a reproducible figures stage.
   - R4: literature verification.
 - **Seen:** all results up to D-19; no replication data.
+
+## D-24 · 28 Nov · Publication strategy confirmed (author)
+- **Paper A (this study):**
+  - Target the **Journal of Navigation**. This confirms D-23.
+  - Required before submission:
+    - R1: pre-registered replication on untouched weeks;
+    - R2: CTRV and 3-min linear-fit baselines, defined in the R1 pre-registration;
+    - R3: a reproducible figures stage;
+    - R4: literature verification.
+  - Target: submission within about 2 weeks.
+  - **Not included:** a +10 min horizon (R5), FedProx and personalised FL variants. These are kept in reserve for the review.
+- **Paper B (follow-up, later):** a multi-port FL benchmark (2–3 ports, FL variants) for Ocean Engineering. It must use new results only and cite Paper A.
+- **Not this manuscript:** Maritime Policy & Management (scope) and Seatific (no Scopus/WoS indexing found; it would use up the result).
