@@ -13,3 +13,4 @@ __pycache__/
 # kept private (not part of the replication package)
 Seatific_Feasibility.md
 GCP_GUIDE.md
+paper/

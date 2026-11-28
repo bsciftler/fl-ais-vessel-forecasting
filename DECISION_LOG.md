@@ -333,3 +333,14 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - `Seatific_Feasibility.md`, which also describes unpublished Ideas 2–3;
   - `GCP_GUIDE.md`, which holds account-specific cloud details.
 - **Redaction:** in the logs under `runs_final/logs/`, the VM home folder in Python warning paths was replaced by `~/`. No result values were changed; the originals remain on the VM.
+
+## D-23 · 28 Nov · Target journal and pre-submission work (proposed; awaiting author confirmation)
+- **Proposal:**
+  - Target the **Journal of Navigation**, with Ocean Engineering as an optional stretch via a separate multi-port benchmark paper. Maritime Policy & Management is not recommended for this manuscript.
+  - The reasoning is in `paper/PAPER_GUIDE.md`. That file is git-ignored because it is private planning.
+- **Pre-submission work proposed:**
+  - R1: pre-registered replication (D-18).
+  - R2: CTRV and 3-min linear-fit baselines, **to be defined in the R1 pre-registration before they are computed on any data**. On the original data they are reported as baselines added after the results.
+  - R3: a reproducible figures stage.
+  - R4: literature verification.
+- **Seen:** all results up to D-19; no replication data.
