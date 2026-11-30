@@ -1,0 +1,37 @@
+12:14:34  15 jobs on 4 GPUs
+12:17:34  ok    [gpu2] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.0003 --local-steps 5 --ft-rounds 0 --tag lr0.0003_K5
+12:18:23  ok    [gpu0] --data work/w8 --out runs_tune --seed 0 --arm pooled --lr 0.0003 --tag lr0.0003
+12:20:13  ok    [gpu3] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.0003 --local-steps 10 --ft-rounds 0 --tag lr0.0003_K10
+12:20:17  ok    [gpu1] --data work/w8 --out runs_tune --seed 0 --arm local  --lr 0.0003 --tag lr0.0003
+12:22:09  ok    [gpu0] --data work/w8 --out runs_tune --seed 0 --arm pooled --lr 0.001 --tag lr0.001
+12:23:16  ok    [gpu1] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.001 --local-steps 5 --ft-rounds 0 --tag lr0.001_K5
+12:25:55  ok    [gpu3] --data work/w8 --out runs_tune --seed 0 --arm local  --lr 0.001 --tag lr0.001
+12:27:47  ok    [gpu0] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.001 --local-steps 10 --ft-rounds 0 --tag lr0.001_K10
+12:28:29  ok    [gpu2] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.0003 --local-steps 20 --ft-rounds 0 --tag lr0.0003_K20
+12:29:49  ok    [gpu3] --data work/w8 --out runs_tune --seed 0 --arm pooled --lr 0.003 --tag lr0.003
+12:31:29  ok    [gpu2] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.003 --local-steps 5 --ft-rounds 0 --tag lr0.003_K5
+12:33:29  ok    [gpu0] --data work/w8 --out runs_tune --seed 0 --arm local  --lr 0.003 --tag lr0.003
+12:34:11  ok    [gpu1] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.001 --local-steps 20 --ft-rounds 0 --tag lr0.001_K20
+12:35:26  ok    [gpu3] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.003 --local-steps 10 --ft-rounds 0 --tag lr0.003_K10
+12:42:24  ok    [gpu2] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.003 --local-steps 20 --ft-rounds 0 --tag lr0.003_K20
+12:42:24  all jobs finished
+   arm    lr  K     val  cv_val  best_round  minutes
+fedavg 0.003 20 464.087 502.049         390   10.872
+fedavg 0.003  5 464.908 502.049         400    2.949
+fedavg 0.003 10 465.361 502.049         310    5.574
+fedavg 0.001 20 469.837 502.049         380   10.854
+fedavg 0.001 10 474.767 502.049         370    5.578
+fedavg 0.001  5 476.695 502.049         400    2.946
+fedavg 0.000  5 479.764 502.049         380    2.946
+fedavg 0.000 10 481.406 502.049         330    5.593
+fedavg 0.000 20 481.922 502.049         380   10.873
+ local 0.000 10 463.759 502.049          30    5.652
+ local 0.001 10 463.957 502.049          10    5.654
+ local 0.003 10 469.854 502.049          10    5.660
+pooled 0.003 10 439.110 502.049         400    3.840
+pooled 0.001 10 439.959 502.049         380    3.705
+pooled 0.000 10 450.855 502.049         290    3.770
+fedavg  -> {'lr': 0.003, 'local_steps': 20}  val 464.1 m (CV 502.0 m)   NOTE: best lr is at the edge of the grid
+local   -> {'lr': 0.0003}  val 463.8 m (CV 502.0 m)   NOTE: best lr is at the edge of the grid
+pooled  -> {'lr': 0.003}  val 439.1 m (CV 502.0 m)   NOTE: best lr is at the edge of the grid
+wrote work/w8/tuned.json

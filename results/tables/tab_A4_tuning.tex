@@ -1,0 +1,35 @@
+\begin{table}[!t]
+\processtable{Hyper-parameter tuning on the validation weeks (seed 0; CV validation error 502.0 m): every tuning run of stages 1, 1b and 1c, sorted by arm and validation error. The selected configurations (first row of each arm) were frozen for all final runs.\label{tab:A4}}
+{\small\begin{tabular}{lrrrrr}
+\toprule
+Arm & lr & $K$ & Rounds & Validation [m] & Best round \\
+\midrule
+FedAvg 100\% & 0.01 & 10 & 1000 & 455.1 & 880 \\
+FedAvg 100\% & 0.01 & 20 & 1000 & 458.2 & 830 \\
+FedAvg 100\% & 0.003 & 20 & 1000 & 462.0 & 990 \\
+FedAvg 100\% & 0.003 & 20 & 400 & 464.1 & 390 \\
+FedAvg 100\% & 0.003 & 5 & 400 & 464.9 & 400 \\
+FedAvg 100\% & 0.003 & 10 & 400 & 465.4 & 310 \\
+FedAvg 100\% & 0.01 & 40 & 1000 & 466.1 & 860 \\
+FedAvg 100\% & 0.003 & 40 & 1000 & 468.4 & 430 \\
+FedAvg 100\% & 0.001 & 20 & 400 & 469.8 & 380 \\
+FedAvg 100\% & 0.03 & 20 & 1000 & 471.0 & 80 \\
+FedAvg 100\% & 0.001 & 10 & 400 & 474.8 & 370 \\
+FedAvg 100\% & 0.001 & 5 & 400 & 476.7 & 400 \\
+FedAvg 100\% & 0.0003 & 5 & 400 & 479.8 & 380 \\
+FedAvg 100\% & 0.0003 & 10 & 400 & 481.4 & 330 \\
+FedAvg 100\% & 0.0003 & 20 & 400 & 481.9 & 380 \\
+Local & 0.0003 & --- & 400 & 463.8 & --- \\
+Local & 0.001 & --- & 400 & 464.0 & --- \\
+Local & 0.0001 & --- & 400 & 464.3 & --- \\
+Local & 0.003 & --- & 400 & 469.9 & --- \\
+Pooled & 0.001 & --- & 3000 & 430.7 & 3000 \\
+Pooled & 0.003 & --- & 3000 & 431.8 & 2450 \\
+Pooled & 0.003 & --- & 1000 & 434.6 & 900 \\
+Pooled & 0.003 & --- & 400 & 439.1 & 400 \\
+Pooled & 0.01 & --- & 1000 & 439.4 & 690 \\
+Pooled & 0.001 & --- & 400 & 440.0 & 380 \\
+Pooled & 0.0003 & --- & 400 & 450.9 & 290 \\
+\bottomrule
+\end{tabular}}{Local: validation error at the best common round; per-vessel selection is applied in the final runs.}
+\end{table}

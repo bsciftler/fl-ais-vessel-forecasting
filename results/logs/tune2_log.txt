@@ -1,0 +1,36 @@
+08:02:13  7 jobs on 4 GPUs
+08:29:08  ok    [gpu1] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.003 --local-steps 20 --rounds 1000 --ft-rounds 0 --tag lr0.003_K20_R1000
+08:29:11  ok    [gpu3] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.01  --local-steps 20 --rounds 1000 --ft-rounds 0 --tag lr0.01_K20_R1000
+08:38:12  ok    [gpu1] --data work/w8 --out runs_tune --seed 0 --arm pooled --lr 0.003 --rounds 1000 --tag lr0.003_R1000
+08:38:19  ok    [gpu3] --data work/w8 --out runs_tune --seed 0 --arm pooled --lr 0.01  --rounds 1000 --tag lr0.01_R1000
+08:43:54  ok    [gpu1] --data work/w8 --out runs_tune --seed 0 --arm local  --lr 0.0001 --tag lr0.0001
+08:55:36  ok    [gpu2] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.01  --local-steps 40 --rounds 1000 --ft-rounds 0 --tag lr0.01_K40_R1000
+08:55:46  ok    [gpu0] --data work/w8 --out runs_tune --seed 0 --arm fedavg --frac 1.0 --lr 0.003 --local-steps 40 --rounds 1000 --ft-rounds 0 --tag lr0.003_K40_R1000
+08:55:46  all jobs finished
+   arm     lr  K  rounds   val  cv_val  best_round  minutes
+fedavg   0.01 20    1000 458.2     502         830     26.9
+fedavg  0.003 20    1000   462     502         990     26.9
+fedavg  0.003 20     400 464.1     502         390     10.9
+fedavg  0.003  5     400 464.9     502         400      2.9
+fedavg  0.003 10     400 465.4     502         310      5.6
+fedavg   0.01 40    1000 466.1     502         860     53.3
+fedavg  0.003 40    1000 468.4     502         430     53.5
+fedavg  0.001 20     400 469.8     502         380     10.9
+fedavg  0.001 10     400 474.8     502         370      5.6
+fedavg  0.001  5     400 476.7     502         400      2.9
+fedavg 0.0003  5     400 479.8     502         380      2.9
+fedavg 0.0003 10     400 481.4     502         330      5.6
+fedavg 0.0003 20     400 481.9     502         380     10.9
+ local 0.0003 10     400 463.8     502          30      5.7
+ local  0.001 10     400   464     502          10      5.7
+ local 0.0001 10     400 464.3     502          90      5.7
+ local  0.003 10     400 469.9     502          10      5.7
+pooled  0.003 10    1000 434.6     502         900        9
+pooled  0.003 10     400 439.1     502         400      3.8
+pooled   0.01 10    1000 439.4     502         690      9.1
+pooled  0.001 10     400   440     502         380      3.7
+pooled 0.0003 10     400 450.9     502         290      3.8
+fedavg  -> {'lr': 0.01, 'rounds': 1000, 'local_steps': 20}  val 458.2 m (CV 502.0 m)   NOTE: lr at grid edge
+local   -> {'lr': 0.0003, 'rounds': 400}  val 463.8 m (CV 502.0 m)
+pooled  -> {'lr': 0.003, 'rounds': 1000}  val 434.6 m (CV 502.0 m)   NOTE: best round 900/1000: still improving
+wrote work/w8/tuned.json

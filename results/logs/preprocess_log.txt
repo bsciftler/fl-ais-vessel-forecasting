@@ -1,0 +1,3 @@
+loaded 56 days, 16,992,740 fixes, 3,441 MMSIs
+56 days | eligible vessels 969 (sparse 192, rich 777) | windows train/val/test = [2478755, 496305, 1101094] | turning share 41.5% | discarded boundary passages 160
+sanity: mean |Y-CV| over all windows = 584.3 m (constant-velocity error)

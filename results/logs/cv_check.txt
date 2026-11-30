@@ -1,0 +1,34 @@
+percentiles 50/75/90/95/99 [m]
+CV (SOG/COG)           317    868   1507   1980   2920 | mean 584
+last step x5           360    954   1637   2129   3058 | mean 638
+last 3 min velocity    440   1086   1813   2305   3213 | mean 721
+true 5-min distance   1026   1468   2387   3177   4540
+
+by type (median CV err, median 3-min-vel err, turning share, windows):
+                              cv         vel3  turn        n
+t                                                           
+cargo                 111.800003   160.880005  0.19    64094
+dredge/dive/military  130.539993   113.220001  0.22     5748
+fishing                74.199997    84.279999  0.11    13802
+high-speed craft      927.900024  1159.199951  0.57   112698
+other                 214.649994   295.600006  0.36   342591
+passenger/ferry       753.270020   935.979980  0.55  1807688
+sailing/pleasure      172.360001   220.889999  0.28   230463
+special craft         257.920013   357.690002  0.40   116213
+tanker                120.970001   146.759995  0.25    30968
+towing                148.699997   215.490005  0.26  1185372
+tug                   125.239998   185.100006  0.36   159316
+unknown               245.000000   310.760010  0.34     7201
+
+by SOG bin [kn] (median CV err, turning share, windows):
+                   cv  turn        n
+sog                                 
+(0, 1]     475.079987  0.80   366699
+(1, 3]     234.270004  0.58   343230
+(3, 8]     178.460007  0.32  1554700
+(8, 15]    395.730011  0.35  1109675
+(15, 25]  1075.449951  0.38   439187
+(25, 99]  1047.150024  0.31   129558
+
+turning share 41.5% | median CV err straight 150 m, turning 783 m
+share of windows with CV err > 2 km: 4.85%
