@@ -22,7 +22,7 @@ for k in $(grep -oE '^[A-Z_][A-Z0-9_]*=' "$CONFIG" | tr -d '='); do
   [[ -n "${!k+x}" ]] && saved+="$k=$(printf %q "${!k}")"$'\n'
 done
 set -a; source "$CONFIG"; eval "$saved"; set +a
-ALL="setup download audit preprocess verify test tune train analyze posthoc figures compare provenance"
+ALL="setup download audit preprocess verify test tune train analyze posthoc prereg figures compare provenance"
 STAGES=${STAGES:-$ALL}
 PY=.venv/bin/python
 LOG=logs/$STUDY
@@ -112,6 +112,11 @@ fi
 if has posthoc; then
   say "posthoc: post-hoc analyses P1-P4 -> $RESULTS/posthoc.md"
   run posthoc $PY scripts/posthoc.py "$RUNS" --data "$WORK" --out "$RESULTS/posthoc.md" > /dev/null
+fi
+
+if has prereg && [[ ${PREREG:-0} == 1 ]]; then
+  say "prereg: pre-registered hypotheses H1-H4 (PREREGISTRATION_R1.md) -> $RESULTS/prereg_r1.md"
+  run prereg $PY scripts/prereg_r1.py "$RUNS" --out "$RESULTS/prereg_r1.md"
 fi
 
 if has figures; then

@@ -431,3 +431,15 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - `results/with_baselines/fl_summary.md` (the original arms keep their numbers; CIs for those arms are taken from `results/fl_summary.md`);
   - `runs_final/ctrv/`, `runs_final/linfit/`;
   - `results/figures/` (D-27).
+
+## D-29 · 30 Nov · Replication R1 pre-registered and frozen
+- **Author's instruction (30 Nov):** "utilize this VM yourself and make sure this paper is ready for writing with all results, you can run longer runs as well."
+  - Claude therefore wrote and froze the pre-registration without a separate review of its text by the author. The author can review it after the fact; any later change would be a logged deviation.
+- **Frozen at git tag `prereg-r1`:**
+  - `PREREGISTRATION_R1.md`;
+  - `config/nyh_2023_rep.env` (7 Aug – 1 Oct 2023, same box and splits; frozen hyper-parameters; seeds 1–5);
+  - `scripts/prereg_r1.py`: hypotheses H1–H4, physics reference chosen on validation, 95 % vessel-bootstrap CI decision rule, Holm adjustment over H1–H4 at family-wise α = 0.025;
+  - a `prereg` stage in `reproduce.sh`.
+- **Code check before the freeze:** `prereg_r1.py` was run on the original runs only (`results/prereg_codecheck_original.md`). It reproduces the published estimates: H1 +9.6, H2 −24.5, H3 +39.1, H4 −21.6 m.
+- **Seen:** no replication-period data exists. Checked on the VM (56 files, 5 Jun – 30 Jul only) and on the author's computer (June files only).
+- **Next:** download and run the replication on the VM at low priority. Results are recorded in a new entry before any interpretation.
