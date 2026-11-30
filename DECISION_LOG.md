@@ -405,3 +405,29 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - at most 3 hues from a validated palette, grey for the physics baselines;
   - single y-axis; 127 mm text width; serif fonts; PDF for the draft, TIFF on request.
 - **Environment:** matplotlib added to the requirements. Its version is recorded by the provenance stage.
+
+## D-28 · 30 Nov · R2 results read (CTRV and linear fit on the original study; post-hoc baselines)
+- **How it was run:** by Claude over SSH on the VM, at low priority (`nice -n 19`, idle I/O) in its own tmux session. It ran next to another project's CPU simulation and did not touch it.
+  - Package checks on the way:
+    - re-analysis of `runs_final` reproduced `results/fl_summary.md` exactly (312 numbers, largest difference 0.0 m);
+    - `windows.npz` and `vessels.csv` hashes are identical to the original run;
+    - `test_fl.py` passed 21/21.
+- **Results** (test, vessel-equal, metres; validation in brackets):
+
+  | Baseline | All | Sparse | Straight | Turning | Low-speed | Validation |
+  |---|---|---|---|---|---|---|
+  | CV | 463.0 | 429.3 | 316.0 | 891.5 | 387.5 | (502.0) |
+  | CTRV | 573.1 | 540.8 | 506.3 | 921.1 | 387.5 | (620.5) |
+  | Linear fit | 585.8 | 536.2 | 381.2 | 1171.1 | 505.7 | (645.4) |
+
+  - CTRV vs CV on sparse vessels: +60.7 m [+30.1, +93.6].
+- **Interpretation:**
+  - CV is the strongest training-free baseline, on validation and on test, and even on turning windows.
+  - CTRV equals CV on low-speed windows (its designed fall-back), which confirms the implementation.
+  - Extrapolating the recent turn rate for 5 min overshoots, because harbour turns rarely persist that long.
+  - The comparisons in the paper therefore stay against CV. The validation-based choice of physics reference pre-registered for R1 would also pick CV here.
+- **Not done, deliberately:** no re-tuning of CTRV (damping, rate limits) after seeing these test results. A damped turn model is noted as possible future work only.
+- **Files:**
+  - `results/with_baselines/fl_summary.md` (the original arms keep their numbers; CIs for those arms are taken from `results/fl_summary.md`);
+  - `runs_final/ctrv/`, `runs_final/linfit/`;
+  - `results/figures/` (D-27).
