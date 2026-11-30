@@ -2,7 +2,8 @@
 .venv/
 data/
 work/
-runs/
+/runs/*
+!/runs/nyh_2023_rep/
 runs_tune/
 # runs_final/ (original per-vessel results, ~few MB) IS kept: re-analyse without retraining
 /logs/

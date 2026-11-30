@@ -475,3 +475,27 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - Methods: Local, Pooled, FedAvg 25 %, FedAvg 100 % uniform, FedAvg 25 % + FT.
   - **Why:** it answers the paper's question (vessels with little history) directly, rather than through the 1–3-passage cut-off. It was decided after the results were seen, so it is labelled post-hoc and descriptive. The bins were fixed in this entry before the figure was computed.
 - **Where it runs:** on the VM, through `scripts/figures.py --runs runs_final`.
+
+## D-32 · 30 Nov · Replication R1 results recorded (before interpretation)
+- **Run:** tag `prereg-r1` (commit 5b52518), clean clone `~/fl_rep` on the VM, low priority, 10:23–13:50 UTC.
+  - All 56 days downloaded; 21/21 tests passed; 33/33 training jobs completed; no failures, no deviations.
+- **Cohort:**
+  - 68,434 passages; 2,882 vessels with passages.
+  - 794 eligible in the audit, of which 792 kept windows after quality control: 112 sparse, 680 rich.
+  - Windows: 2,427,031 training, 486,555 validation, 1,010,082 test.
+  - Dataset hashes: windows.npz f4bd2ce8…, vessels.csv 8cdf5547….
+- **Physics reference P** (validation, chosen by the script): CV 503.7 m < CTRV 618.4 m < linear fit 634.5 m, so P = CV.
+- **Registered outcomes** (fixed rounds; 95 % vessel-bootstrap CI; Holm-adjusted one-sided p):
+
+  | | Contrast | Vessels | Weighting | Estimate (m) | 95 % CI | Holm p | Outcome |
+  |---|---|---|---|---|---|---|---|
+  | H1 | FedAvg 25 % − CV | sparse (112) | vessel-equal | +5.4 | [−9.7, +23.1] | 0.731 | not supported |
+  | H2 | FedAvg uniform − CV | sparse (112) | vessel-equal | −20.4 | [−32.1, −8.7] | 0.0012 | supported |
+  | H3 | FedAvg uniform − FedAvg 100 % | all (792) | window-weighted | +38.7 | [+27.6, +50.0] | 0.0004 | supported |
+  | H4 | FedAvg 25 % + FT − Local | all (792) | vessel-equal | −21.5 | [−28.2, −15.2] | 0.0004 | supported |
+
+  - Holm and interval decisions agree for all four.
+  - Equal-update selection gives the same four outcomes; H1 there is +4.1 [−10.6, +21.6].
+- **Files:**
+  - `results/replication/`: `prereg_r1.md`/`.json`, `fl_summary.md`, `posthoc.md`, audit, figures, provenance;
+  - `runs/nyh_2023_rep/`: per-vessel results; logs excluded.
