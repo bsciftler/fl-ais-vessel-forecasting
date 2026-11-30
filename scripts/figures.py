@@ -19,6 +19,7 @@ Usage:
 """
 import argparse
 import glob
+import json
 import os
 import re
 
@@ -36,6 +37,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--summary", required=True)
 ap.add_argument("--posthoc", required=True)
 ap.add_argument("--extra-summary")
+ap.add_argument("--runs", help="runs folder (per-vessel CSVs): window counts for Fig. 3 and the history figure")
 ap.add_argument("--ais-dir")
 ap.add_argument("--first-day")
 ap.add_argument("--last-day")
@@ -179,34 +181,46 @@ arms = [x for x in ORDER if x in MAIN.index]
 n_vessels = int(re.search(r"Vessels: (\d+)", open(a.summary, encoding="utf-8").read()).group(1))
 
 # ---------------------------------------------------------------- Figure 3: motion categories
+MOTION = [x for x in ["CV", "local", "pooled", "fedavg 0.25", "fedavg 1", "fedavg 1 uniform", "fedavg 0.25 +FT",
+                      "fedavg 1 uniform +FT"] if x in MAIN.index]
+counts = {}
+if a.runs and os.path.exists(os.path.join(a.runs, "cv", "per_vessel_fixed.csv")):
+    c = pd.read_csv(os.path.join(a.runs, "cv", "per_vessel_fixed.csv"))
+    counts = {"straight": int(c.n_straight.sum()), "turning": int(c.n_turning.sum()), "low-speed": int(c.n_slow.sum())}
+tot = sum(counts.values()) or 1
 cats = [("straight", "Straight"), ("turning", "Turning"), ("low-speed", "Low-speed (SOG ≤ 3 kn)")]
-fig, axs = plt.subplots(1, 3, figsize=(W, 0.22 * len(arms) + 0.7), sharey=True)
-y = np.arange(len(arms))[::-1]
+fig, axs = plt.subplots(1, 3, figsize=(W, 0.25 * len(MOTION) + 0.9), sharey=True)
+y = np.arange(len(MOTION))[::-1]
 for ax, (col, title) in zip(axs, cats):
-    vals = MAIN.loc[arms, col].map(num).values
+    vals = MAIN.loc[MOTION, col].map(num).values
     cv = num(MAIN.loc["CV", col])
     ax.axvline(cv, color=GREY, lw=0.8, ls="--", zorder=1)
-    for yi, arm, v in zip(y, arms, vals):
+    span = np.nanmax(vals) - np.nanmin(vals) + 1
+    for yi, arm, v in zip(y, MOTION, vals):
         ax.plot([cv, v], [yi, yi], color=RULE, lw=1.2, zorder=2)
         dot(ax, v, yi, arm)
-    ax.set_title(title, fontsize=8, loc="left")
+        ax.annotate(f"{v:.0f}", (v, yi), xytext=(0, 5.5), textcoords="offset points", ha="center",
+                    fontsize=6, color=INK2)
+    sub = f"\n{counts[col]:,} windows ({100 * counts[col] / tot:.0f}%)" if col in counts else ""
+    ax.set_title(title + sub, fontsize=7.5, loc="left")
     ax.set_xlabel("Error at +5 min [m]")
     grid(ax)
-    pad = 0.08 * (np.nanmax(vals) - np.nanmin(vals) + 1)
-    ax.set_xlim(np.nanmin(vals) - pad, np.nanmax(vals) + pad)
-axs[0].set_yticks(y, [ARMS[x][0] for x in arms])
+    ax.set_xlim(np.nanmin(vals) - 0.12 * span, np.nanmax(vals) + 0.12 * span)
+    ax.set_ylim(-0.6, len(MOTION) - 0.3)
+axs[0].set_yticks(y, [ARMS[x][0] for x in MOTION])
 axs[0].tick_params(axis="y", length=0)
 fig.tight_layout(w_pad=0.8)
 save(fig, "fig_motion")
 
 # ---------------------------------------------------------------- Figure 4: forest plot
-fig, axs = plt.subplots(1, 2, figsize=(W, 0.26 * len(arms) + 0.9), sharey=True)
-y = np.arange(len(arms))[::-1]
+farms = [x for x in arms if x not in ("CTRV", "linear fit")]   # D-31: reported in Table 3, not plotted
+fig, axs = plt.subplots(1, 2, figsize=(W, 0.26 * len(farms) + 0.9), sharey=True)
+y = np.arange(len(farms))[::-1]
 G = [("sparse", "Sparse vessels (192)", BLUE, "o", True, 0.14), ("rich", "Rich vessels (777)", ORANGE, "s", False, -0.14)]
 for ax, ref, title in ((axs[0], "CV", "vs CV"), (axs[1], "local", "vs Local")):
     p = merged_paired(SEC, ref)
     ax.axvline(0, color=INK2, lw=0.8, zorder=1)
-    for yi, arm in zip(y, arms):
+    for yi, arm in zip(y, farms):
         if arm == ref:
             ax.text(0, yi, " reference", va="center", ha="left", fontsize=6.5, color=INK2)
             continue
@@ -220,7 +234,7 @@ for ax, ref, title in ((axs[0], "CV", "vs CV"), (axs[1], "local", "vs Local")):
     ax.set_title(f"Paired difference {title}", fontsize=8, loc="left")
     ax.set_xlabel("Difference in error [m]")
     grid(ax)
-axs[0].set_yticks(y, [ARMS[x][0] for x in arms])
+axs[0].set_yticks(y, [ARMS[x][0] for x in farms])
 axs[0].tick_params(axis="y", length=0)
 handles = [Line2D([], [], marker=m, color=c, mfc=c if f else "white", mew=1.0, lw=1.2, ms=4.2, label=lab)
            for _, lab, c, m, f, _ in G]
@@ -321,6 +335,60 @@ handles = [Line2D([], [], color=BLUE, marker="o", ms=4.5, lw=0.9, label="FedAvg"
 fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.04))
 fig.tight_layout(rect=(0, 0.07, 0.96, 1), w_pad=2.0)
 save(fig, "fig_comm")
+
+# ---------------------------------------------------------------- Figure 7: benefit by local history (post-hoc, D-31)
+if a.runs and os.path.isdir(a.runs):
+    rows = []
+    for mp in sorted(glob.glob(os.path.join(a.runs, "*", "meta.json"))):
+        m = json.load(open(mp))
+        if not m.get("done") or m.get("tag"):
+            continue
+        for suffix, label in (("", m["label"]), ("_ft", m["label"] + " +FT")):
+            f = os.path.join(os.path.dirname(mp), "per_vessel_fixed" + suffix + ".csv")
+            if os.path.exists(f):
+                d = pd.read_csv(f, usecols=["client", "train", "fde"])
+                d["cfg"] = label
+                rows.append(d)
+    pv = pd.concat(rows, ignore_index=True)
+    Wv = pv.groupby(["client", "cfg"]).fde.mean().unstack("cfg")
+    tr = pv.groupby("client").train.first()
+    BINS = [(1, 1, "1"), (2, 3, "2–3"), (4, 10, "4–10"), (11, 30, "11–30"), (31, 100, "31–100"), (101, 10 ** 9, ">100")]
+    HARMS = [x for x in ["local", "pooled", "fedavg 0.25", "fedavg 1 uniform", "fedavg 0.25 +FT"] if x in Wv]
+    rng = np.random.default_rng(0)
+    hist_rows = []
+    fig, ax = plt.subplots(figsize=(W, 2.6))
+    ax.axhline(0, color=GREY, lw=0.9, ls="--", zorder=1)
+    ax.annotate("CV", (1.0, 0), xycoords=("axes fraction", "data"), xytext=(3, 0), textcoords="offset points",
+                va="center", fontsize=6.5, color=INK2)
+    offs = np.linspace(-0.26, 0.26, len(HARMS))
+    for off, arm in zip(offs, HARMS):
+        xs_, ms_, los, his = [], [], [], []
+        for i, (b0, b1, _) in enumerate(BINS):
+            sel = tr[(tr >= b0) & (tr <= b1)].index
+            d = (Wv.loc[sel, arm] - Wv.loc[sel, "CV"]).dropna().values
+            if len(d) < 2:
+                continue
+            bs = d[rng.integers(0, len(d), (2000, len(d)))].mean(1)
+            xs_.append(i + off); ms_.append(d.mean()); los.append(np.percentile(bs, 2.5)); his.append(np.percentile(bs, 97.5))
+            hist_rows.append(dict(arm=arm, bin=BINS[i][2], vessels=len(d), mean_vs_cv=round(d.mean(), 1),
+                                  ci_lo=round(los[-1], 1), ci_hi=round(his[-1], 1), share_better=round(float((d < 0).mean()), 3)))
+        _, c, mk, filled = ARMS[arm]
+        ax.vlines(xs_, los, his, color=c, lw=1.1, zorder=2)
+        ax.plot(xs_, ms_, mk, ms=4.3, color=c, mfc=c if filled else "white", mew=1.0, zorder=3, label=ARMS[arm][0])
+    nb = [int(((tr >= b0) & (tr <= b1)).sum()) for b0, b1, _ in BINS]
+    ax.set_xticks(range(len(BINS)), [f"{lab}\n({n})" for (_, _, lab), n in zip(BINS, nb)])
+    ax.axvspan(-0.5, 1.5, color=RULE, alpha=0.35, zorder=0, lw=0)
+    ax.text(0.5, 0.98, "sparse (1–3)", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=6.5, color=INK2)
+    ax.set_xlim(-0.5, len(BINS) - 0.5)
+    ax.set_xlabel("Training passages of the vessel (number of vessels)")
+    ax.set_ylabel("Error relative to CV [m]")
+    grid(ax, "y")
+    fig.legend(loc="lower center", ncol=len(HARMS), bbox_to_anchor=(0.5, -0.02), handletextpad=0.3, columnspacing=1.0)
+    fig.tight_layout(rect=(0, 0.08, 0.97, 1))
+    save(fig, "fig_history")
+    pd.DataFrame(hist_rows).to_csv(os.path.join(a.out, "fig_history_values.csv"), index=False)
+else:
+    print("skip fig_history: pass --runs")
 
 # ---------------------------------------------------------------- Figure 1: study area (needs AIS files)
 if a.ais_dir and os.path.isdir(a.ais_dir):

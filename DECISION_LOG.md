@@ -462,3 +462,16 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
 - **Files from the VM added to the repository:** `results/audit_8wk/` (cohort audit), and `results/logs/` (preprocessing log, CV diagnostic, tuning logs).
 - **Manuscript (private):** cohort details from the audit added: 3,063 vessels with passages; median 12 training passages, IQR 4–46; top-10 vessels hold 9 % of training windows.
 - **Seen:** no replication results. The replication's audit, tests and cohort were seen while monitoring: 792 vessels (112 sparse, 680 rich), all 56 days present, 21/21 tests passed.
+
+## D-31 · 30 Nov · Figure revision and a new post-hoc figure (author's request: "some figures look bad, maybe linear and CTRV is not needed")
+- **Figures 3 and 4 revised:**
+  - CTRV and linear fit are removed from the figures. Their far-off values compressed every axis and hid the differences between the methods that matter.
+  - They stay in Table 3 (marked †) and in §6.1, because reviewers will ask for a turn-aware baseline.
+  - Fig. 3 shows 8 key methods with value labels and the number of test windows per motion category.
+- **New Figure 7 (post-hoc, exploratory):** error relative to CV by amount of local training history.
+  - Per-vessel test errors, averaged over seeds first, are taken from `runs_final` (fixed-round selection).
+  - Vessels are binned by training passages: 1, 2–3, 4–10, 11–30, 31–100, >100.
+  - The vessel-equal mean of (method − CV) is plotted per bin, with a 95 % vessel-bootstrap interval (2,000 resamples, seed 0).
+  - Methods: Local, Pooled, FedAvg 25 %, FedAvg 100 % uniform, FedAvg 25 % + FT.
+  - **Why:** it answers the paper's question (vessels with little history) directly, rather than through the 1–3-passage cut-off. It was decided after the results were seen, so it is labelled post-hoc and descriptive. The bins were fixed in this entry before the figure was computed.
+- **Where it runs:** on the VM, through `scripts/figures.py --runs runs_final`.
