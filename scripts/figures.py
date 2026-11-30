@@ -37,6 +37,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--summary", required=True)
 ap.add_argument("--posthoc", required=True)
 ap.add_argument("--extra-summary")
+ap.add_argument("--rep-summary", help="fl_summary.md of the replication: draws fig_replication")
 ap.add_argument("--runs", help="runs folder (per-vessel CSVs): window counts for Fig. 3 and the history figure")
 ap.add_argument("--ais-dir")
 ap.add_argument("--first-day")
@@ -335,6 +336,41 @@ handles = [Line2D([], [], color=BLUE, marker="o", ms=4.5, lw=0.9, label="FedAvg"
 fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.04))
 fig.tight_layout(rect=(0, 0.07, 0.96, 1), w_pad=2.0)
 save(fig, "fig_comm")
+
+# ---------------------------------------------------------------- Figure: original vs replication (D-33)
+if a.rep_summary and os.path.exists(a.rep_summary):
+    R = parse_md(a.rep_summary)
+    RARMS = ["local", "pooled", "fedavg 0.25", "fedavg 1", "fedavg 1 uniform", "fedavg 0.25 +FT", "fedavg 1 uniform +FT"]
+    fig, axs = plt.subplots(1, 2, figsize=(W, 0.3 * len(RARMS) + 1.0), sharey=True)
+    y = np.arange(len(RARMS))[::-1]
+    STUD = [("Original (5 Jun-30 Jul)", summ, BLUE, "o", True, 0.13), ("Replication (7 Aug-1 Oct)", R, ORANGE, "s", False, -0.13)]
+    for ax, ref, grp, title in ((axs[0], "CV", "sparse", "(a) Sparse vessels vs CV"), (axs[1], "local", "all", "(b) All vessels vs Local")):
+        ax.axvline(0, color=INK2, lw=0.8, zorder=1)
+        for lab, md, c, mk, filled, off in STUD:
+            p = paired(md, SEC, ref)
+            for yi, arm in zip(y, RARMS):
+                if arm == ref:
+                    continue
+                r = p[(p.method == arm) & (p.group == grp)]
+                if r.empty:
+                    continue
+                r = r.iloc[0]
+                ax.plot([r.lo, r.hi], [yi + off] * 2, color=c, lw=1.2, solid_capstyle="round", zorder=2)
+                ax.plot(r["diff"], yi + off, mk, ms=4.2, color=c, mfc=c if filled else "white", mew=1.0, zorder=3)
+        for yi, arm in zip(y, RARMS):
+            if arm == ref:
+                ax.text(0, yi, " reference", va="center", ha="left", fontsize=6.5, color=INK2)
+        ax.set_title(title, fontsize=8, loc="left")
+        ax.set_xlabel("Difference in error [m]")
+        grid(ax)
+    axs[0].set_yticks(y, [ARMS[x][0] for x in RARMS])
+    axs[0].tick_params(axis="y", length=0)
+    handles = [Line2D([], [], marker=mk, color=c, mfc=c if f else "white", mew=1.0, lw=1.2, ms=4.2, label=lab)
+               for lab, _, c, mk, f, _ in STUD]
+    fig.legend(handles=handles, loc="lower center", ncol=2, bbox_to_anchor=(0.55, -0.02),
+               title="negative = better than the reference; 95 % vessel-bootstrap intervals", title_fontsize=7)
+    fig.tight_layout(rect=(0, 0.09, 1, 1), w_pad=1.6)
+    save(fig, "fig_replication")
 
 # ---------------------------------------------------------------- Figure 7: benefit by local history (post-hoc, D-31)
 if a.runs and os.path.isdir(a.runs):

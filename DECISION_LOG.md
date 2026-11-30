@@ -499,3 +499,23 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
 - **Files:**
   - `results/replication/`: `prereg_r1.md`/`.json`, `fl_summary.md`, `posthoc.md`, audit, figures, provenance;
   - `runs/nyh_2023_rep/`: per-vessel results; logs excluded.
+
+## D-33 · 30 Nov · Replication interpreted and integrated into the paper
+- **Interpretation:** the registered outcomes (D-32) match the original pattern for all four hypotheses. Effect sizes are close:
+
+  | Contrast (sparse vessels unless noted) | Original (m) | Replication (m) |
+  |---|---|---|
+  | FedAvg 25 % − Local | −41.3 | −41.8 |
+  | Local − CV | +50.9 | +47.2 |
+  | Pooled − CV | −6.0 (n.s.) | −2.8 (n.s.) |
+  | FedAvg 25 % + FT − Local, all vessels | −21.6 | −21.5 |
+
+  The paper's conclusions are therefore stated as replicated. The secondary findings H2–H4 are now confirmatory as well as the primary result (H1).
+- **New outputs** (descriptive; drawn only from the existing result files):
+  - Figure "original vs replication" (`fig_replication`): paired differences, sparse vs CV and all vs Local;
+  - Table 4 (`tab_4_replication.tex`) from `prereg_r1.json` and `prereg_codecheck_original.json`.
+- **Manuscript (private):**
+  - the abstract states the replication;
+  - §6.3 reports H1–H4 exactly as registered, with intervals and Holm decisions;
+  - Discussion, limitations (now "two consecutive summer periods") and Conclusions updated.
+  - Remaining TODOs are the author's own details only: affiliation, acknowledgements, confirmations, and the Zenodo DOI at submission.

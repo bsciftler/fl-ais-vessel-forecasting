@@ -1,0 +1,13 @@
+\begin{table}[!t]
+\processtable{Pre-registered hypotheses: estimate [m] and 95\% vessel-bootstrap interval in the original study and in the replication (7 Aug--1 Oct 2023), Holm-adjusted one-sided $p$ in the replication, and whether the hypothesis is supported (interval on the predicted side of 0). Predicted: $<$ 0 for H1, H2 and H4, $>$ 0 for H3. Uniform = FedAvg 100\% with uniform client weights. H3 weights each forecast equally; the others weight each vessel equally. Physics reference chosen on validation: CV.\label{tab:replication}}
+{\footnotesize\setlength{\tabcolsep}{2.5pt}\begin{tabular}{llllllc}
+\toprule
+& Contrast & Vessels & Original & Replication & Holm $p$ & Supported \\
+\midrule
+H1 & FedAvg 25\% $-$ CV & sparse & +9.6 [$-$10.5, +26.5] & +5.4 [$-$9.7, +23.1] & 0.731 & no \\
+H2 & Uniform $-$ CV & sparse & $-$24.5 [$-$41.6, $-$11.5] & $-$20.4 [$-$32.1, $-$8.7] & 0.001 & yes \\
+H3 & Uniform $-$ FedAvg 100\% & all & +39.1 [+27.0, +51.4] & +38.7 [+27.6, +50.0] & $<$0.001 & yes \\
+H4 & FedAvg 25\% + FT $-$ Local & all & $-$21.6 [$-$27.7, $-$15.6] & $-$21.5 [$-$28.2, $-$15.2] & $<$0.001 & yes \\
+\bottomrule
+\end{tabular}}{}
+\end{table}

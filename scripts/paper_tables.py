@@ -75,8 +75,10 @@ def tex_num(s):
 
 
 def write(name, caption, label, colspec, header, body, note=""):
+    size = "\\footnotesize" if name.startswith("tab_4") else "\\small"
+    sep = "2.5pt" if name.startswith("tab_4") else "4pt"
     lines = ["\\begin{table}[!t]", f"\\processtable{{{caption}\\label{{{label}}}}}",
-             f"{{\\small\\begin{{tabular}}{{{colspec}}}", "\\toprule", header + " \\\\", "\\midrule"]
+             f"{{{size}\\setlength{{\\tabcolsep}}{{{sep}}}\\begin{{tabular}}{{{colspec}}}", "\\toprule", header + " \\\\", "\\midrule"]
     lines += [r + " \\\\" for r in body]
     lines += ["\\bottomrule", "\\end{tabular}}{" + note + "}", "\\end{table}"]
     open(os.path.join(a.out, name), "w").write("\n".join(lines) + "\n")
@@ -151,17 +153,19 @@ if a.tune_log and os.path.exists(a.tune_log):
 if a.prereg and os.path.exists(a.prereg):
     rep = json.load(open(a.prereg))["fixed"]
     org = json.load(open(a.prereg_original))["fixed"] if a.prereg_original and os.path.exists(a.prereg_original) else {}
-    lab = lambda c: " $-$ ".join(NAME.get(x.strip(), x.strip()) for x in c.split(" - "))
+    SHORTC = {"fedavg 0.25 - CV": "FedAvg 25\\% $-$ CV", "fedavg 1 uniform - CV": "Uniform $-$ CV",
+              "fedavg 1 uniform - fedavg 1": "Uniform $-$ FedAvg 100\\%", "fedavg 0.25 +FT - local": "FedAvg 25\\% + FT $-$ Local"}
+    ci = lambda r: tex_num(f"{r['estimate']:+.1f} [{r['ci'][0]:+.1f}, {r['ci'][1]:+.1f}]")
     body = []
     for h in ("H1", "H2", "H3", "H4"):
-        r = rep[h]
-        o = org.get(h)
-        oc = f"{o['estimate']:+.1f} [{o['ci'][0]:+.1f}, {o['ci'][1]:+.1f}]" if o else "---"
-        rc = f"{r['estimate']:+.1f} [{r['ci'][0]:+.1f}, {r['ci'][1]:+.1f}]"
-        body.append(f"{h} & {lab(r['contrast'])} & {r['group']} & {r['predicted']} 0 & {tex_num(oc)} & {tex_num(rc)} & "
-                    f"{r['holm_p']:.4f} & {'supported' if r['supported'] else 'not supported'}")
+        r, o = rep[h], org.get(h)
+        hp = f"{r['holm_p']:.3f}" if r["holm_p"] >= 0.001 else "$<$0.001"
+        body.append(f"{h} & {SHORTC.get(r['contrast'], r['contrast'])} & {r['group']} & {ci(o) if o else '---'} & "
+                    f"{ci(r)} & {hp} & {'yes' if r['supported'] else 'no'}")
     write("tab_4_replication.tex", "Pre-registered hypotheses: estimate [m] and 95\\% vessel-bootstrap interval in the "
-          f"original study and in the replication (7 Aug--1 Oct 2023). Physics reference P chosen on validation: "
-          f"{NAME.get(rep['physics_reference'], rep['physics_reference'])}. H3 is window-weighted; the others vessel-equal.",
-          "tab:replication", "llllcccl",
-          "& Contrast & Vessels & Predicted & Original & Replication & Holm $p$ & Outcome", body)
+          "original study and in the replication (7 Aug--1 Oct 2023), Holm-adjusted one-sided $p$ in the replication, and "
+          "whether the hypothesis is supported (interval on the predicted side of 0). Predicted: $<$ 0 for H1, H2 and H4, "
+          "$>$ 0 for H3. Uniform = FedAvg 100\\% with uniform client weights. H3 weights each forecast equally; the "
+          "others weight each vessel equally. Physics reference chosen on validation: "
+          f"{NAME.get(rep['physics_reference'], rep['physics_reference'])}.", "tab:replication", "llllllc",
+          "& Contrast & Vessels & Original & Replication & Holm $p$ & Supported", body)
