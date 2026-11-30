@@ -23,6 +23,7 @@ import os
 import re
 
 import matplotlib
+import matplotlib.ticker
 import numpy as np
 import pandas as pd
 
@@ -217,14 +218,15 @@ for ax, ref, title in ((axs[0], "CV", "vs CV"), (axs[1], "local", "vs Local")):
             ax.plot([r.lo, r.hi], [yi + off] * 2, color=c, lw=1.2, solid_capstyle="round", zorder=2)
             ax.plot(r["diff"], yi + off, m, ms=4.2, color=c, mfc=c if filled else "white", mew=1.0, zorder=3)
     ax.set_title(f"Paired difference {title}", fontsize=8, loc="left")
-    ax.set_xlabel("Difference in error [m] (negative = better)")
+    ax.set_xlabel("Difference in error [m]")
     grid(ax)
 axs[0].set_yticks(y, [ARMS[x][0] for x in arms])
 axs[0].tick_params(axis="y", length=0)
 handles = [Line2D([], [], marker=m, color=c, mfc=c if f else "white", mew=1.0, lw=1.2, ms=4.2, label=lab)
            for _, lab, c, m, f, _ in G]
-fig.legend(handles=handles, loc="lower center", ncol=2, bbox_to_anchor=(0.55, -0.02))
-fig.tight_layout(rect=(0, 0.05, 1, 1), w_pad=1.0)
+fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(0.55, -0.02),
+           title="negative = better than the reference", title_fontsize=7)
+fig.tight_layout(rect=(0, 0.07, 1, 1), w_pad=1.6)
 save(fig, "fig_forest")
 
 # ---------------------------------------------------------------- Figure 5: weighting trade-off
@@ -298,11 +300,15 @@ for ax, col, title in ((axs[0], "all", "(a) All vessels"), (axs[1], "sparse", "(
                 continue
             ax.plot(xs, ys, color=c, lw=0.9, ls="-" if filled else (0, (2, 1.5)), zorder=2)
             ax.plot(xs, ys, mk, ms=4.5, color=c, mfc=c if filled else "white", mew=1.0, zorder=3)
-            if filled:
+            if filled and not fam:
                 for x_, y_, l_ in zip(xs, ys, labs):
                     ax.annotate(l_, (x_, y_), xytext=(0, 5), textcoords="offset points", ha="center",
                                 fontsize=6.5, color=INK2)
     ax.set_xscale("log")
+    ax.xaxis.set_major_locator(matplotlib.ticker.FixedLocator([10, 20, 50, 100]))
+    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.set_xlim(12, 130)
     ax.set_xlabel("Data exchanged per vessel [MB]")
     ax.set_title(title, fontsize=8, loc="left")
     grid(ax, "both")
@@ -342,8 +348,8 @@ if a.ais_dir and os.path.isdir(a.ais_dir):
     cb = fig.colorbar(im, ax=ax, fraction=0.035, pad=0.02)
     cb.set_label("AIS fixes per cell (log scale)")
     cb.outline.set_visible(False)
-    ax.text(0.01, 0.01, f"{len(files)} days, {int(H.sum()):,} fixes; cell ≈ {(lo1 - lo0) / nx * 111e3 * np.cos(np.deg2rad(la0)):.0f} m",
-            transform=ax.transAxes, fontsize=6.5, color=INK2, va="bottom")
+    ax.text(0.015, 0.985, f"{len(files)} days, {int(H.sum()):,} fixes; cell ≈ {(lo1 - lo0) / nx * 111e3 * np.cos(np.deg2rad(la0)):.0f} m",
+            transform=ax.transAxes, fontsize=6.5, color=INK2, va="top")
     save(fig, "fig_area")
 else:
     print("skip fig_area: pass --ais-dir with the filtered AIS daily files")
