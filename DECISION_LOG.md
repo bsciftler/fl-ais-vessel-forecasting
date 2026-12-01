@@ -555,3 +555,28 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   1. **History figure (§6.6).** The text said "uniform FedAvg was the only arm below CV in every group". Pooled training's means are also below CV in every group, with intervals including 0 for 1–10 passages. Corrected to "the only arm whose interval lay below CV in every group".
   2. **Table 4 against Table 3.** The registered script (`prereg_r1.py`) draws its own 10,000 bootstrap resamples, so its interval limits for the original study differ from those of `analyze.py` and `posthoc.py` by up to 0.6 m. Example for H1: [−10.5, +26.5] in Table 4 against [−10.8, +26.3] in Table 3. The estimates are identical. A note is added to the Table 4 caption, in `paper_tables.py`.
   3. **Replication cohort.** The audit counts 794 eligible vessels (114 sparse). Preprocessing dropped two sparse vessels that had no training or test window left after quality control, giving 792 (112 sparse). This is now stated in §6.3. It is not a deviation: it is the same rule as in the original study, where no vessel was dropped.
+
+## D-36 · 1 Dec · Submission package assembled; fresh-clone check under way
+- **Manuscript:**
+  - guide boxes off;
+  - British spelling checked (no changes needed);
+  - about 4,800 words of text and a 149-word abstract; 17 pages, within the 20-page limit.
+- **Layout fixes:** the Data heading is no longer orphaned; the appendix tables now come after the references.
+- **Text fixes:**
+  - the corrections of D-35;
+  - the vessel-type sentence now names the four high-speed craft (+91.8 m), which lost more than the ferries.
+- **Figures:**
+  - regenerated on the VM from the committed result files;
+  - Fig 3 value labels now sit on a white backing so the CV line does not cross them;
+  - TIFF at 600 dpi, plus vector PDF, for all eight figures (Fig 2 from its TikZ source);
+  - `fig_history_values.csv` is byte-identical to the earlier one;
+  - alt text written for every figure, and each statement checked against the result files.
+- **Supplementary material:** a 34-page PDF combining, unchanged, the pre-registration, the protocol, both registered-analysis outputs, the post-hoc analyses and this log.
+- **Cover letter and suggested reviewers:** drafted for the author's approval. The four reviewers are authors of related work; affiliations were taken from their papers and public repositories (University of Piraeus, NATO STO CMRE, IMT Atlantique, UiT). E-mails were not guessed; the author takes them from institutional pages.
+- **Fresh-clone check (D-34), status at 05:54 UTC:**
+  - new clone of commit ab8bfd7;
+  - all 56 NOAA days downloaded again;
+  - `windows.npz` and `vessels.csv` identical to the original run;
+  - 21/21 checks passed;
+  - training under way.
+  - The REPRODUCED verdict will be recorded when the compare stage ends.
