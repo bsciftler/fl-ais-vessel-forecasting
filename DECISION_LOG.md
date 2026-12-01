@@ -545,3 +545,13 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - the Zenodo DOI;
   - author details and statements;
   - the submission itself.
+
+## D-35 · 1 Dec · Results re-check before submission (author's request: "check results for this project again")
+- **What was checked:** every number in the manuscript against the result files:
+  - `results/fl_summary.md`, `results/posthoc.md`, `results/figures/fig_history_values.csv`;
+  - `results/prereg_codecheck_original.md`, `results/replication/{prereg_r1,fl_summary}.md`;
+  - the audits and preprocessing logs.
+- **Outcome:** all reported estimates, intervals, shares, vessel counts and window counts match. No number was wrong. Three wordings were imprecise and are corrected; none changes a conclusion.
+  1. **History figure (§6.6).** The text said "uniform FedAvg was the only arm below CV in every group". Pooled training's means are also below CV in every group, with intervals including 0 for 1–10 passages. Corrected to "the only arm whose interval lay below CV in every group".
+  2. **Table 4 against Table 3.** The registered script (`prereg_r1.py`) draws its own 10,000 bootstrap resamples, so its interval limits for the original study differ from those of `analyze.py` and `posthoc.py` by up to 0.6 m. Example for H1: [−10.5, +26.5] in Table 4 against [−10.8, +26.3] in Table 3. The estimates are identical. A note is added to the Table 4 caption, in `paper_tables.py`.
+  3. **Replication cohort.** The audit counts 794 eligible vessels (114 sparse). Preprocessing dropped two sparse vessels that had no training or test window left after quality control, giving 792 (112 sparse). This is now stated in §6.3. It is not a deviation: it is the same rule as in the original study, where no vessel was dropped.

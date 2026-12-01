@@ -167,5 +167,7 @@ if a.prereg and os.path.exists(a.prereg):
           "whether the hypothesis is supported (interval on the predicted side of 0). Predicted: $<$ 0 for H1, H2 and H4, "
           "$>$ 0 for H3. Uniform = FedAvg 100\\% with uniform client weights. H3 weights each forecast equally; the "
           "others weight each vessel equally. Physics reference chosen on validation: "
-          f"{NAME.get(rep['physics_reference'], rep['physics_reference'])}.", "tab:replication", "llllllc",
+          f"{NAME.get(rep['physics_reference'], rep['physics_reference'])}. The original column comes from the registered "
+          "analysis script run on the original runs; its bootstrap resamples differ from those of Table~\\ref{tab:main}, so "
+          "interval limits differ by up to 0.6 m while the estimates are identical.", "tab:replication", "llllllc",
           "& Contrast & Vessels & Original & Replication & Holm $p$ & Supported", body)

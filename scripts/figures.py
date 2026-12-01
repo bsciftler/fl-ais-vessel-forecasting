@@ -84,7 +84,7 @@ ORDER = list(ARMS)
 def save(fig, name):
     for fmt in a.formats.split(","):
         fig.savefig(os.path.join(a.out, f"{name}.{fmt}"), bbox_inches="tight",
-                    **({"pil_kwargs": {"compression": "tiff_lzw"}} if fmt == "tif" else {}))
+                    **({"pil_kwargs": {"compression": "tiff_lzw"}, "dpi": 600} if fmt == "tif" else {}))  # print: 600 dpi
     plt.close(fig)
     print("wrote", name)
 
@@ -201,7 +201,8 @@ for ax, (col, title) in zip(axs, cats):
         ax.plot([cv, v], [yi, yi], color=RULE, lw=1.2, zorder=2)
         dot(ax, v, yi, arm)
         ax.annotate(f"{v:.0f}", (v, yi), xytext=(0, 5.5), textcoords="offset points", ha="center",
-                    fontsize=6, color=INK2)
+                    fontsize=6, color=INK2, zorder=4,           # white backing keeps the CV line off the digits
+                    bbox=dict(boxstyle="square,pad=0.08", fc="white", ec="none"))
     sub = f"\n{counts[col]:,} windows ({100 * counts[col] / tot:.0f}%)" if col in counts else ""
     ax.set_title(title + sub, fontsize=7.5, loc="left")
     ax.set_xlabel("Error at +5 min [m]")
