@@ -519,3 +519,29 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - §6.3 reports H1–H4 exactly as registered, with intervals and Holm decisions;
   - Discussion, limitations (now "two consecutive summer periods") and Conclusions updated.
   - Remaining TODOs are the author's own details only: affiliation, acknowledgements, confirmations, and the Zenodo DOI at submission.
+
+## D-34 · 30 Nov · Submission package (author's instruction: "go ahead with submission package")
+- **Scope**, from `paper/SUBMISSION_PLAN.md` §C. No change to data, code paths used by the results, hyper-parameters or registered analyses.
+  1. **Fresh-clone reproduction:**
+     - a new clone of the current commit on the VM, in a new folder, with a new NOAA download;
+     - command: `./reproduce.sh` (config/nyh_2023.env, frozen tuning);
+     - run at low priority (nice 19, idle I/O) beside the other project's simulation, which is not touched;
+     - pass criterion, fixed in advance: windows and vessel hashes identical to the reference, and every 5-seed mean within TOL_M = 5 m of `results/fl_summary.md` (verdict REPRODUCED in the compare stage).
+     - The outcome is reported whatever it is.
+  2. **Manuscript:**
+     - guide boxes off (`\guidefalse`);
+     - word count against the journal guideline;
+     - a British-spelling pass;
+     - alt text for every figure;
+     - high-resolution TIFF exports produced by the pipeline (`figures.py --formats pdf,png,tif`).
+  3. **Supplementary material**, one PDF built from existing files only:
+     - the pre-registration;
+     - the protocol and its amendments;
+     - the post-hoc analyses;
+     - the decision log.
+  4. **Cover letter and suggested reviewers:** drafted for the author's approval. Reviewers are authors of cited work, with no known link to the author; affiliations are checked on public pages.
+- **Not done without the author:**
+  - making the repository public;
+  - the Zenodo DOI;
+  - author details and statements;
+  - the submission itself.
