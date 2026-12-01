@@ -580,3 +580,16 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
   - 21/21 checks passed;
   - training under way.
   - The REPRODUCED verdict will be recorded when the compare stage ends.
+
+## D-37 · 1 Dec · Fresh-clone reproduction: REPRODUCED (pass criterion of D-34 met)
+- **Run:** a new clone of commit ab8bfd7 on the VM ran `./reproduce.sh` from scratch, at low priority, from 05:34 to 07:45 UTC (2 h 11 min), with 0 failed jobs. It covered every stage:
+  - Python environment;
+  - new download of all 56 NOAA days;
+  - audit and preprocessing;
+  - verification and tests;
+  - 33 training jobs;
+  - analysis, post-hoc, figures and comparison.
+- **Data:** `windows.npz` and `vessels.csv` byte-identical to the original run; 21/21 checks passed.
+- **Results:** all 312 numbers of `results/fl_summary.md` compared, none missing. Largest absolute difference **0.0 m** (tolerance 5 m). **Verdict: REPRODUCED within tolerance.**
+- **Output:** `results/fresh_clone_comparison.md`.
+- **Consequence:** no change to the paper. The claim that the full study is reproduced with one command is verified from a clean start.
