@@ -116,7 +116,7 @@ archive/vm_bundles/        historical install bundles used during the study (not
 ```
 
 ## Citation and licence
-- **Citation:** see [CITATION.cff](CITATION.cff). The paper reference and archive DOI will be added on publication.
+- **Citation:** see [CITATION.cff](CITATION.cff). Archive DOI: [10.5281/zenodo.24865501](https://doi.org/10.5281/zenodo.24865501) (v1.0.0). The journal article citation will be added on publication.
 - **Licences:**
   - code under MIT ([LICENSE](LICENSE));
   - results and documents under CC BY 4.0;

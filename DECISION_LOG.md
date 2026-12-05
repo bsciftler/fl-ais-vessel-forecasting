@@ -593,3 +593,9 @@ Times are UTC, taken from the session transcript and the VM logs. The pre-specif
 - **Results:** all 312 numbers of `results/fl_summary.md` compared, none missing. Largest absolute difference **0.0 m** (tolerance 5 m). **Verdict: REPRODUCED within tolerance.**
 - **Output:** `results/fresh_clone_comparison.md`.
 - **Consequence:** no change to the paper. The claim that the full study is reproduced with one command is verified from a clean start.
+
+## D-38 · 5 Dec · Public archive and Zenodo DOI
+- **GitHub:** repository `bsciftler/fl-ais-vessel-forecasting` made public.
+- **Release:** tag `v1.0.0` at commit 2c41dae.
+- **Zenodo:** DOI **10.5281/zenodo.24865501** (version); concept DOI 10.5281/zenodo.24865500.
+- **Manuscript:** Data availability statement updated; no remaining author TODOs in red.

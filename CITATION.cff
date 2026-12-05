@@ -5,7 +5,12 @@ type: software
 authors:
   - family-names: Ciftler
     given-names: Bekir Sait
+    orcid: "https://orcid.org/0000-0003-0229-0745"
 version: 1.0.0
+doi: 10.5281/zenodo.24865501
+date-released: 2026-12-05
+url: "https://github.com/bsciftler/fl-ais-vessel-forecasting"
+repository-code: "https://github.com/bsciftler/fl-ais-vessel-forecasting"
 license: MIT
 keywords:
   - federated learning
